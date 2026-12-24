@@ -1,0 +1,75 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 500  # Hz (1:1 synchronized with Gazebo 0.002s physics step)
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    # Existing A1 locomotion actor controller: strictly 12 A1 leg joints ONLY
+    joint_group_position_controller:
+      type: position_controllers/JointGroupPositionController
+
+    # Separate Unitree Z1 6-DOF manipulator controller
+    z1_arm_position_controller:
+      type: position_controllers/JointGroupPositionController
+
+    # Separate Unitree Z1 1-DOF gripper controller
+    z1_gripper_position_controller:
+      type: position_controllers/JointGroupPositionController
+
+joint_group_position_controller:
+  ros__parameters:
+    joints:
+      - FL_hip_joint
+      - FL_thigh_joint
+      - FL_calf_joint
+      - FR_hip_joint
+      - FR_thigh_joint
+      - FR_calf_joint
+      - RL_hip_joint
+      - RL_thigh_joint
+      - RL_calf_joint
+      - RR_hip_joint
+      - RR_thigh_joint
+      - RR_calf_joint
+
+z1_arm_position_controller:
+  ros__parameters:
+    joints:
+      - joint1
+      - joint2
+      - joint3
+      - joint4
+      - joint5
+      - joint6
+
+z1_gripper_position_controller:
+  ros__parameters:
+    joints:
+      - jointGripper
+
+gazebo_ros2_control:
+  ros__parameters:
+    pid_gains:
+      position:
+        # A1 leg PD gains: kp=40, kd=0.8 as in Isaac Gym locomotion training
+        FL_hip_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        FL_thigh_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        FL_calf_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        FR_hip_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        FR_thigh_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        FR_calf_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        RL_hip_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        RL_thigh_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        RL_calf_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        RR_hip_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        RR_thigh_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        RR_calf_joint: {kp: 40.0, ki: 0.0, kd: 0.8}
+        # Inertia-scaled Z1 arm + gripper PD gains (stable at dt=0.002s: kd*dt/I < 0.3)
+        joint1: {kp: 30.0, ki: 0.0, kd: 0.5}
+        joint2: {kp: 120.0, ki: 0.0, kd: 1.5}
+        joint3: {kp: 120.0, ki: 0.0, kd: 1.2}
+        joint4: {kp: 15.0, ki: 0.0, kd: 0.2}
+        joint5: {kp: 8.0,  ki: 0.0, kd: 0.08}
+        joint6: {kp: 5.0,  ki: 0.0, kd: 0.04}
+        jointGripper: {kp: 14.0, ki: 0.0, kd: 0.035}

@@ -1,0 +1,99 @@
+# Centralized Phase 4 Configuration: Z1 Safe Control, Modular Rewards, Success Gates & Monitoring
+
+arm_control:
+  control_rate_hz: 25.0                  # Policy and safety controller update frequency (Hz)
+  joints: [joint1, joint2, joint3, joint4, joint5, joint6, jointGripper]
+  # Exact official Unitree Z1 URDF mechanical joint limits (rad) from src/z1_description/xacro/const.xacro
+  lower_limits: [-2.618, 0.000, -2.880, -1.518, -1.344, -2.793, -1.571]
+  upper_limits: [ 2.618, 2.967,  0.000,  1.518,  1.344,  2.793,  0.000]
+  stow_pose:    [ 0.000, 0.000,  0.000,  0.000,  0.000,  0.000,  0.000]  # Folded transit posture
+  # Per-step maximum delta-q (rad) at 25 Hz (enforces velocity/rate safety)
+  max_delta_rad: [0.08, 0.08, 0.08, 0.10, 0.10, 0.12, 0.15]
+  soft_limit_margin_rad: 0.08            # Default buffer (rad) inside mechanical limits for Stage A
+
+rewards:
+  reach:                                 # Stage A: Arm reach to pre-grasp handle pose (no handle contact)
+    weights:
+      dist_progress: 30.0                # Potential-based distance reduction reward (prev_dist - dist)
+      dist_shaping: 1.0                  # Dense proximity shaping: exp(-dist_shaping_k * dist)
+      ori_progress: 2.0                  # Orientation error reduction reward (gated by proximity)
+      ori_shaping: 0.4                   # Dense forward (+X) & upright (+Z) alignment shaping
+      action_rate: -0.005                # Smoothness penalty on squared action changes
+      joint_limit: -0.05                 # Soft joint-limit violation penalty
+      collision: -3.0                    # Penalty for self/ground arm link collisions
+    dist_shaping_k: 4.5                  # Exponential sharpness for distance shaping
+    ori_shaping_k: 4.0                   # Exponential sharpness for orientation shaping
+    max_progress_clip: 0.08              # Max per-step distance progress clip (m)
+    success:
+      dist_tol_m: 0.04                   # Position success threshold (m)
+      ori_tol_rad: 0.26                  # Orientation success threshold (~15 deg)
+      hold_steps: 5                      # Consecutive steps within tolerance to count as Stage A success
+
+  grasp:                                 # Stage B: Physical two-jaw handle grasp (6-DOF RL + closed-loop gripper FSM)
+    weights:
+      pregrasp_align: 0.80               # Dense approach alignment weight: exp(-align_k * dist)
+      grasp_established: 2.5             # One-time bonus on transition to verified two-jaw grasp
+      grasp_hold: 2.5                    # Per-step reward while maintaining verified two-jaw pinch
+      slip_or_drop: -2.0                 # Penalty when losing an established two-jaw grasp
+      excessive_force: -0.25             # Penalty when gripper contact force exceeds max_safe_force_n
+      action_rate: -0.002                # Smoothness penalty on squared arm action changes
+      joint_limit: -1.5                  # Soft joint-limit penalty weight (keeps wrist joint4 off -1.518 rad stop)
+      collision: -3.0                    # Penalty for non-gripper arm link collisions with door/trunk
+    align_k: 8.0                         # Exponential sharpness for pregrasp_align distance shaping
+    soft_limit_margin_rad: 0.15          # Buffer (rad, ~8.6 deg) inside mechanical stops where joint_limit penalty starts
+    max_safe_force_n: 250.0              # Upper safe gripper contact force threshold (N) in PhysX rigid contact
+    success:
+      hold_steps: 15                     # Consecutive verified two-jaw grasp steps required for Stage B success
+
+  handle_operation:                      # Stage C: Rotate grasped lever handle downward to unlatch door
+    weights:
+      pregrasp_align: 0.80               # Dense approach alignment to live handle pose (Stage B continuity)
+      grasp_established: 2.0             # One-time bonus on transition to verified two-jaw grasp
+      grasp_maintained: 0.8              # Per-step reward for keeping verified grasp during handle turn
+      handle_progress: 15.0              # One-time monotonic reward for positive handle rotation while grasped
+      handle_hold: 2.5                   # Per-step shaping & target-angle hold bonus while grasped
+      lost_grasp: -3.0                   # Penalty for dropping the handle during operation
+      excessive_force: -0.25             # Penalty for excessive contact force above PhysX rigid-pinch cap
+      action_rate: -0.002                # Smoothness penalty on squared arm action changes
+      joint_limit: -1.5                  # Soft joint-limit penalty (keeps wrist joints off mechanical stops)
+      collision: -3.0                    # Arm collision penalty (non-gripper links)
+    align_k: 8.0                         # Exponential sharpness for pregrasp_align distance shaping
+    soft_limit_margin_rad: 0.15          # Buffer (rad) inside mechanical stops where joint_limit penalty starts
+    max_safe_force_n: 250.0              # Safe contact force cap in PhysX rigid pinch (N)
+    success:
+      target_handle_rad: 0.55            # Target downward lever rotation (~31.5 deg) to release latch
+      hold_steps: 10                     # Consecutive steps holding >= target_handle_rad with verified grasp
+
+  door_opening:                          # Stage D: Unlatch and push (+1) or pull (-1) door open
+    weights:
+      pregrasp_align: 0.80               # Dense approach alignment to live handle pose
+      grasp_established: 2.0             # One-time bonus on transition to verified grasp
+      grasp_maintained: 0.8              # Per-step reward for keeping verified grasp
+      handle_progress: 10.0              # Monotonic handle rotation progress while grasped
+      handle_hold: 1.5                   # Shaping for keeping handle unlatched (>= 0.42 rad)
+      door_progress: 20.0                # Monotonic door opening progress (gated on unlatched + grasp)
+      door_hold: 3.0                     # Dense opening shaping + target-angle hold bonus
+      target_reached_bonus: 2.0          # Bonus per step when door reaches target_door_rad while grasped
+      unlatched_push: -3.5               # Penalty for pushing/pulling door hard before latch is released
+      lost_grasp: -3.0                   # Penalty for losing handle grasp prematurely
+      base_stability: -1.5               # Penalty for excessive robot base roll/pitch tilt (Phase 6 full-body)
+      excessive_force: -0.25             # Penalty for excessive contact force above PhysX rigid cap
+      action_rate: -0.005                # Smoothness penalty on squared action changes
+      collision: -3.0                    # Arm collision penalty
+      joint_limit: -0.5                  # Mild soft joint-limit penalty (allows full Push/Pull extension)
+    align_k: 8.0                         # Exponential sharpness for pregrasp_align
+    soft_limit_margin_rad: 0.15          # Soft joint-limit margin (rad)
+    max_safe_force_n: 250.0              # Safe PhysX rigid contact force cap (N)
+    max_safe_tilt_rad: 0.30              # Maximum safe base roll/pitch tilt (~17 deg)
+    unlatch_handle_rad: 0.42             # Mechanical latch release angle (~24 deg, matches push_door/model.sdf)
+    success:
+      target_door_rad: 0.28              # Target fixed-base door opening (~16 deg = +-20cm Push/Pull reach; Phase 6 walks to 1.22 rad)
+      hold_steps: 10                     # Consecutive steps holding open door angle
+
+monitoring:
+  root_dir: runs/manipulation  # Base directory for CSV, checkpoints, and TensorBoard logs
+  enable_csv: true                       # Save per-episode metrics to episodes.csv
+  csv_flush_interval_episodes: 10        # Flush CSV buffer every N logged episodes
+  enable_tensorboard: true               # Write live TensorBoard event files
+  tb_log_interval_episodes: 5            # TensorBoard logging cadence
+  rolling_window_episodes: 50            # Window size for rolling success rate calculation

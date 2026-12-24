@@ -1,0 +1,10 @@
+build/
+install/
+log/
+runs/
+data/
+__pycache__/
+*.pyc
+*.pt
+.pytest_cache/
+.vscode/

@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<robot name="push_door_isaac">
+  <link name="frame_link">
+    <inertial>
+      <origin xyz="0 0 1" rpy="0 0 0"/>
+      <mass value="40.0"/>
+      <inertia ixx="5.0" ixy="0" ixz="0" iyy="5.0" iyz="0" izz="5.0"/>
+    </inertial>
+    <!-- Left frame post (+Y hinge side) -->
+    <visual>
+      <origin xyz="0 -0.49 1.005" rpy="0 0 0"/>
+      <geometry><box size="0.10 0.10 1.99"/></geometry>
+      <material name="frame_gray"><color rgba="0.35 0.35 0.38 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 -0.49 1.005" rpy="0 0 0"/>
+      <geometry><box size="0.10 0.10 1.99"/></geometry>
+    </collision>
+    <!-- Right frame post (-Y latch side) -->
+    <visual>
+      <origin xyz="0 0.515 1.005" rpy="0 0 0"/>
+      <geometry><box size="0.10 0.10 1.99"/></geometry>
+      <material name="frame_gray"><color rgba="0.35 0.35 0.38 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0.515 1.005" rpy="0 0 0"/>
+      <geometry><box size="0.10 0.10 1.99"/></geometry>
+    </collision>
+    <!-- Top beam -->
+    <visual>
+      <origin xyz="0 0 2.05" rpy="0 0 0"/>
+      <geometry><box size="0.10 1.08 0.10"/></geometry>
+      <material name="frame_gray"><color rgba="0.35 0.35 0.38 1.0"/></material>
+    </visual>
+  </link>
+
+  <!-- Revolute Door Hinge on left edge (y = +0.44m); +Z opens away (+X push), -Z opens toward robot (-X pull) -->
+  <joint name="door_hinge_joint" type="revolute">
+    <parent link="frame_link"/>
+    <child link="door_leaf_link"/>
+    <origin xyz="0 -0.44 0" rpy="0 0 0"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="-1.8326" upper="1.8326" effort="100.0" velocity="3.0"/>
+    <dynamics damping="1.5" friction="0.2"/>
+  </joint>
+
+  <!-- Door leaf panel (bottom starts at z=0.30 so vertical randomization never clips ground plane) -->
+  <link name="door_leaf_link">
+    <inertial>
+      <origin xyz="0 0.44 1" rpy="0 0 0"/>
+      <mass value="8.0"/>
+      <inertia ixx="2.5" ixy="0" ixz="0" iyy="2.0" iyz="0" izz="0.55"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0.44 1" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.88 1.98"/></geometry>
+      <material name="door_wood"><color rgba="0.60 0.42 0.24 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0.44 1" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.88 1.98"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Revolute Handle Joint: -X axis rotates +Y lever downward (-Z) for positive angle [0..45 deg] -->
+  <joint name="door_handle_joint" type="revolute">
+    <parent link="door_leaf_link"/>
+    <child link="door_handle_link"/>
+    <origin xyz="-0.02 0.78 0.65" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0.0" upper="0.7854" effort="20.0" velocity="5.0"/>
+    <dynamics damping="0.3" friction="0.05"/>
+  </joint>
+
+  <!-- Lever handle matching push_door/model.sdf (stem 6cm + horizontal bar r=1.5cm, L=13cm along +Y) -->
+  <link name="door_handle_link">
+    <inertial>
+      <origin xyz="-0.04 -0.05 0" rpy="0 0 0"/>
+      <mass value="0.45"/>
+      <inertia ixx="0.0012" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0012"/>
+    </inertial>
+    <visual>
+      <origin xyz="-0.03 0 0" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.014" length="0.06"/></geometry>
+      <material name="handle_brass"><color rgba="0.85 0.70 0.10 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="-0.03 0 0" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.014" length="0.06"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="-0.065 -0.065 0" rpy="-1.5708 0 0"/>
+      <geometry><cylinder radius="0.015" length="0.13"/></geometry>
+      <material name="handle_gold"><color rgba="0.98 0.80 0.08 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="-0.065 -0.065 0" rpy="-1.5708 0 0"/>
+      <geometry><cylinder radius="0.015" length="0.13"/></geometry>
+    </collision>
+  </link>
+</robot>

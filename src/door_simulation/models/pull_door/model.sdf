@@ -1,0 +1,181 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="pull_door">
+    <static>false</static>
+
+    <!-- Fixed door portal frame (clear opening: 0.90m wide x 2.00m tall) -->
+    <link name="frame_link">
+      <self_collide>true</self_collide>
+      <inertial>
+        <mass>50.0</mass>
+        <inertia>
+          <ixx>10.0</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>10.0</iyy><iyz>0</iyz><izz>10.0</izz>
+        </inertia>
+      </inertial>
+
+      <!-- Left frame post (y = +0.52m, inner edge at y = +0.47m for clean -Z pull-hinge swing clearance) -->
+      <collision name="left_post_col">
+        <pose>0 0.52 1.00 0 0 0</pose>
+        <geometry><box><size>0.12 0.10 2.00</size></box></geometry>
+      </collision>
+      <visual name="left_post_vis">
+        <pose>0 0.52 1.00 0 0 0</pose>
+        <geometry><box><size>0.12 0.10 2.00</size></box></geometry>
+        <material><ambient>0.35 0.35 0.38 1</ambient><diffuse>0.40 0.40 0.44 1</diffuse></material>
+      </visual>
+
+      <!-- Right frame post (y = -0.515m, inner edge at y = -0.465m to leave mechanical latch bolt channel) -->
+      <collision name="right_post_col">
+        <pose>0 -0.515 1.00 0 0 0</pose>
+        <geometry><box><size>0.12 0.10 2.00</size></box></geometry>
+      </collision>
+      <visual name="right_post_vis">
+        <pose>0 -0.515 1.00 0 0 0</pose>
+        <geometry><box><size>0.12 0.10 2.00</size></box></geometry>
+        <material><ambient>0.35 0.35 0.38 1</ambient><diffuse>0.40 0.40 0.44 1</diffuse></material>
+      </visual>
+
+      <!-- Mechanical latch strike/catch block on -X side: blocks pull (-X) until handle rotates >=24 deg downward -->
+      <collision name="latch_catch_col">
+        <pose>-0.044 -0.455 0.65 0 0 0</pose>
+        <geometry><box><size>0.020 0.020 0.040</size></box></geometry>
+      </collision>
+      <visual name="latch_catch_vis">
+        <pose>-0.044 -0.455 0.65 0 0 0</pose>
+        <geometry><box><size>0.020 0.020 0.040</size></box></geometry>
+        <material><ambient>0.2 0.2 0.22 1</ambient><diffuse>0.25 0.25 0.28 1</diffuse></material>
+      </visual>
+
+      <!-- Top lintel / header (z = 2.05m) -->
+      <collision name="header_col">
+        <pose>0 0 2.05 0 0 0</pose>
+        <geometry><box><size>0.12 1.10 0.10</size></box></geometry>
+      </collision>
+      <visual name="header_vis">
+        <pose>0 0 2.05 0 0 0</pose>
+        <geometry><box><size>0.12 1.10 0.10</size></box></geometry>
+        <material><ambient>0.35 0.35 0.38 1</ambient><diffuse>0.40 0.40 0.44 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- Anchor frame rigidly to the world -->
+    <joint name="frame_world_fixed" type="fixed">
+      <parent>world</parent>
+      <child>frame_link</child>
+    </joint>
+
+    <!-- Hinged Door Leaf (0.04m thick x 0.88m wide x 1.98m tall, mass=8kg) -->
+    <link name="door_leaf_link">
+      <self_collide>true</self_collide>
+      <pose>0 0 1.00 0 0 0</pose>
+      <inertial>
+        <mass>8.0</mass>
+        <inertia>
+          <ixx>3.13</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>2.61</iyy><iyz>0</iyz><izz>0.52</izz>
+        </inertia>
+      </inertial>
+      <collision name="leaf_col">
+        <geometry><box><size>0.04 0.88 1.98</size></box></geometry>
+        <surface>
+          <friction><ode><mu>0.6</mu><mu2>0.6</mu2></ode></friction>
+        </surface>
+      </collision>
+      <visual name="leaf_vis">
+        <geometry><box><size>0.04 0.88 1.98</size></box></geometry>
+        <material><ambient>0.32 0.44 0.56 1</ambient><diffuse>0.38 0.52 0.65 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- Revolute Door Hinge on left edge (y = +0.44m); -Z rotation pulls open toward robot (-X) -->
+    <joint name="door_hinge_joint" type="revolute">
+      <parent>frame_link</parent>
+      <child>door_leaf_link</child>
+      <pose>0 0.44 0 0 0 0</pose>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1.8326</lower>
+          <upper>0.0</upper>
+          <effort>100.0</effort>
+          <velocity>3.0</velocity>
+        </limit>
+        <dynamics>
+          <damping>0.8</damping>
+          <friction>0.0</friction>
+        </dynamics>
+      </axis>
+    </joint>
+
+    <!-- Lever Handle on robot-facing (-X) side at z=0.80m, y=-0.34m -->
+    <link name="door_handle_link">
+      <self_collide>true</self_collide>
+      <pose>-0.02 -0.34 0.65 0 0 0</pose>
+      <inertial>
+        <pose>-0.04 0.05 0 0 0 0</pose>
+        <mass>0.45</mass>
+        <inertia>
+          <ixx>0.0012</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.0005</iyy><iyz>0</iyz><izz>0.0012</izz>
+        </inertia>
+      </inertial>
+
+      <collision name="handle_stem_col">
+        <pose>-0.03 0 0 0 1.5707963 0</pose>
+        <geometry><cylinder><radius>0.014</radius><length>0.06</length></cylinder></geometry>
+      </collision>
+      <visual name="handle_stem_vis">
+        <pose>-0.03 0 0 0 1.5707963 0</pose>
+        <geometry><cylinder><radius>0.014</radius><length>0.06</length></cylinder></geometry>
+        <material><ambient>0.85 0.70 0.10 1</ambient><diffuse>0.95 0.78 0.12 1</diffuse></material>
+      </visual>
+
+      <collision name="handle_lever_col">
+        <pose>-0.065 0.065 0 1.5707963 0 0</pose>
+        <geometry><cylinder><radius>0.015</radius><length>0.13</length></cylinder></geometry>
+        <surface>
+          <friction><ode><mu>2.5</mu><mu2>2.5</mu2></ode></friction>
+        </surface>
+      </collision>
+      <visual name="handle_lever_vis">
+        <pose>-0.065 0.065 0 1.5707963 0 0</pose>
+        <geometry><cylinder><radius>0.015</radius><length>0.13</length></cylinder></geometry>
+        <material><ambient>0.95 0.75 0.05 1</ambient><diffuse>1.0 0.82 0.08 1</diffuse></material>
+      </visual>
+
+      <!-- Mechanical latch bolt on -Y side of handle pivot: clean 4mm gap at rest, engages catch (-X) on pull -->
+      <collision name="latch_bolt_col">
+        <pose>0.002 -0.114 0.0 0 0 0</pose>
+        <geometry><box><size>0.024 0.016 0.016</size></box></geometry>
+      </collision>
+      <visual name="latch_bolt_vis">
+        <pose>0.002 -0.114 0.0 0 0 0</pose>
+        <geometry><box><size>0.024 0.016 0.016</size></box></geometry>
+        <material><ambient>0.85 0.70 0.10 1</ambient><diffuse>0.95 0.78 0.12 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- Revolute Handle Joint: -X axis rotates +Y lever downward (-Z) for positive angle [0..45 deg] -->
+    <joint name="door_handle_joint" type="revolute">
+      <parent>door_leaf_link</parent>
+      <child>door_handle_link</child>
+      <pose>0 0 0 0 0 0</pose>
+      <axis>
+        <xyz>-1 0 0</xyz>
+        <limit>
+          <lower>0.0</lower>
+          <upper>0.7854</upper>
+          <effort>20.0</effort>
+          <velocity>4.0</velocity>
+        </limit>
+        <dynamics>
+          <damping>0.3</damping>
+          <friction>0.05</friction>
+          <spring_reference>0.0</spring_reference>
+          <spring_stiffness>1.5</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+  </model>
+</sdf>

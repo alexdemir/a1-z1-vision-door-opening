@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<robot name="door_handle_prop">
+  <link name="handle_base">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="5.0"/>
+      <inertia ixx="0.1" ixy="0" ixz="0" iyy="0.1" iyz="0" izz="0.1"/>
+    </inertial>
+    <!-- Lever bar: r=0.015m, L=0.13m along Y (matching push_door/model.sdf) -->
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.015" length="0.13"/></geometry>
+      <material name="gold"><color rgba="0.95 0.78 0.12 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.015" length="0.13"/></geometry>
+    </collision>
+    <!-- Backing door-leaf panel (+0.085m behind handle, matching push_door/model.sdf) -->
+    <visual>
+      <origin xyz="0.105 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.50 0.60"/></geometry>
+      <material name="wood"><color rgba="0.60 0.42 0.24 1.0"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0.105 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.50 0.60"/></geometry>
+    </collision>
+  </link>
+</robot>

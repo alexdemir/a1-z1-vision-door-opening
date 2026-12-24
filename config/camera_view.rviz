@@ -1,0 +1,97 @@
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Class: rviz_default_plugins/Grid
+    Name: Grid
+    Enabled: true
+    Value: true
+  - Class: rviz_default_plugins/RobotModel
+    Name: Robot
+    Enabled: true
+    Value: true
+    Description Source: Topic
+    Description Topic:
+      Value: /robot_description
+      Depth: 5
+      Durability Policy: Transient Local
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+  - Class: rviz_default_plugins/Image
+    Name: Wrist camera
+    Enabled: true
+    Value: true
+    Normalize Range: false
+    Max Value: 1
+    Min Value: 0
+    Median window: 5
+    Topic:
+      Value: /view/wrist_rgb
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+  - Class: rviz_default_plugins/Image
+    Name: Wrist depth
+    Enabled: true
+    Value: true
+    Normalize Range: false
+    Max Value: 1
+    Min Value: 0
+    Median window: 5
+    Topic:
+      Value: /view/wrist_depth
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+  - Class: rviz_default_plugins/Image
+    Name: Body depth
+    Enabled: true
+    Value: true
+    Normalize Range: false
+    Max Value: 1
+    Min Value: 0
+    Median window: 5
+    Topic:
+      Value: /view/body_depth
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: trunk
+    Frame Rate: 30
+  Tools:
+  - Class: rviz_default_plugins/MoveCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Distance: 2.2
+      Pitch: 0.35
+      Yaw: 3.9
+      Focal Point:
+        X: 0.2
+        Y: 0
+        Z: 0.1
+Window Geometry:
+  Width: 1500
+  Height: 960
+  X: 60
+  Y: 40
+  Displays:
+    collapsed: true
+  Wrist camera:
+    collapsed: false
+  Wrist depth:
+    collapsed: false
+  Body depth:
+    collapsed: false
+  Hide Left Dock: false
+  Hide Right Dock: false
+  QMainWindow State: 000000ff00000000fd0000000200000000000001a4000003affc0200000002fb000000100044006900730070006c0061007900730000000000ffffffff0000001700fffffffb00000016005700720069007300740020006400650070007400680100000011000003af0000001700ffffff0000000100000258000003affc0200000002fb0000001800570072006900730074002000630061006d0065007200610100000011000001d50000001700fffffffb000000140042006f0064007900200064006500700074006801000001ec000001d40000001700ffffff000001d4000003af00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000

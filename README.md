@@ -1,0 +1,197 @@
+# Vision-Based Door Opening with a Legged Manipulator
+
+[![ROS 2 Humble](https://img.shields.io/badge/ROS%202-Humble-blue)](https://docs.ros.org/en/humble/)
+[![Gazebo Classic](https://img.shields.io/badge/Simulator-Gazebo%20Classic-orange)](https://classic.gazebosim.org/)
+[![Isaac Gym](https://img.shields.io/badge/Training-Isaac%20Gym%20PPO-purple)](https://developer.nvidia.com/isaac-gym)
+[![OpenCV](https://img.shields.io/badge/Perception-RGB--D%20keypoints-green)](https://opencv.org/)
+
+A simulated **Unitree A1** quadruped with a **Unitree Z1** arm finds a door handle with its own cameras, opens the door and walks through. It is not told whether the door is push or pull, or on which side the handle is.
+
+The motion comes from **reinforcement learning policies trained in stages** (Isaac Gym, PPO) and transferred to Gazebo. The door state comes from **two onboard cameras**.
+
+![Pull door](docs/images/pull_door.gif)
+
+![Push door](docs/images/push_door.gif)
+
+*Left: Gazebo. Top right: wrist camera with the detected lever (red = root, green = free tip). Bottom right: body depth camera with the measured door angle. Real-time speed; the Gazebo view is brightened.*
+
+---
+
+## Results in Gazebo
+
+| Test | Doors passed | On the first try |
+|---|---|---|
+| Random 10-door courses, door state from the cameras | 37 / 37 | 37 / 37 |
+| Single doors, door state from the cameras | 38 / 38 | 36 / 38 |
+| Courses, door state from the simulator (12 courses) | 72 / 72 | 67 / 72 |
+
+The course row counts two complete runs (10 / 10 each, same course) and 17 doors from three other courses that I stopped early. The single-door rows use the final version of the controller.
+
+"First try" means no second grasp and no restart. The robot did not fall in these tests.
+
+![Course](docs/images/course_overview.jpg)
+
+*The course: door type, handle side, handle height (55–70 cm), sideways offset (up to ±1 m) and colours are random.*
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    W[Wrist RGB-D camera] --> K[Keypoint network] --> H[3D handle pose]
+    B[Body depth camera] --> P[Plane fit] --> A[Door angle]
+    H --> HL[Push / pull policy<br/>25 Hz]
+    A --> HL
+    H --> ARM[Arm policy<br/>25 Hz]
+    A --> ARM
+    A --> R[State machine:<br/>push or pull, release, retry]
+    R --> HL
+    HL -->|base velocity| LEG[Leg policy<br/>50 Hz]
+    HL -->|arm correction| ARM
+    LEG --> J[Joint targets]
+    ARM --> J
+```
+
+![Pull sequence](docs/images/pull_sequence.jpg)
+
+### 1. Policies
+
+| Policy | Input → output | Job |
+|---|---|---|
+| **Legs** `a1_policy_e17` | proprioception, velocity command → 12 joint targets | Trot and balance while the arm pulls and pushes |
+| **Arm** `z1_arm_path` | 40 → 7 | Reach, grasp, turn the handle, start opening |
+| **Push** `e2_push` / **Pull** `e2_pull_arm` | 31 → 9 (3 base velocities, 6 arm corrections) | Move the base with the door and walk through |
+
+Everything was trained with the handle on the robot's right. For a handle on the left, observations and actions are **mirrored**, so no second set of policies is needed.
+
+### 2. Training in stages
+
+Opening a door only pays off after the handle is grasped and turned, which random exploration almost never finds. So each stage starts from the previous one:
+
+| Stage | Task | Result in Isaac Gym |
+|---|---|---|
+| A – Reach | Bring the gripper to a pose | 100% success, 1.3 cm |
+| B – Grasp | Close on the lever | 99.98% |
+| C – Handle | Hold and turn it at least 24° | 95–99% |
+| D – Door | Unlatch and open, handle 50–70 cm high | 84% at best (push and pull together) |
+| E.1 – Balance | Walk with arm load and external forces | 96.3% survive (before the trot fine-tuning) |
+| E.2 – Push | Open and walk through | 98.8–98.9% |
+| E.2 – Pull | Open, sweep with the open arm, walk through | 87% passed, 78% without touching the door |
+
+- The arm was then fine-tuned **on the walking robot** instead of a fixed base, with a reward for the path to the handle.
+- The legs were fine-tuned with trot-timing and foot-slip rewards.
+- The push and pull policies use 80 ms command delay, velocity noise and velocity scaling to narrow the gap between Isaac Gym and Gazebo.
+- All rewards and PPO settings are in [`config/`](config).
+
+### 3. Perception
+
+![Robot views](docs/images/robot_views.jpg)
+
+*Wrist RGB, wrist depth and body depth: while grasping (top) and while the pull door opens (bottom). The wrist camera loses the door, the body camera still measures its angle.*
+
+- **Handle:** a small convolutional network finds the root and tip of the lever in the RGB-D image. It was trained on 20,000 simulated images of 200 random doors and runs in OpenCV.
+- **Door angle:** a plane fitted to the depth points of the door, no learning. Worst error 0.4° over 8 test runs, whenever it gave an answer.
+- **Consistency check:** once the door is open, a detected handle more than 15 cm from where the door angle puts it is rejected.
+
+### 4. State machine
+
+Hand-written rules decide what learning does not:
+- **Push or pull:** pull for 0.8 s, then push for 0.6 s, then alternate until the door moves about 1°.
+- **Release:** let go of a pull door at about 26° and sweep it open with the arm.
+- **Recovery:** back off and grasp again after a miss; close a stalled pull door and start over.
+
+---
+
+## What Went Wrong, and Why
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Handle detector accurate offline, **39 cm off** in Gazebo | Every training image had the same depth noise and the network relied on it | Vary the noise per image, and test on clean images too: 0.4 cm |
+| **3–14 cm** handle error while moving | Images were paired with the newest joint angles, not those of the image time | Interpolate poses at the image time stamp |
+| Hand slid along the lever on pull doors | Pushing first shoved the robot 11–15 cm back | Pull first, then push |
+| Robot got stuck in the doorway | Handle detections up to 80 cm off after letting go | Consistency check with the door angle |
+
+---
+
+## Run It
+
+**Requirements:** Ubuntu 22.04, ROS 2 Humble, Gazebo Classic 11, `gazebo_ros2_control`, `ros2_controllers`, `xacro`, Python with NumPy, PyYAML and OpenCV. The trained models are included.
+
+```bash
+sudo apt install ros-humble-gazebo-ros-pkgs ros-humble-gazebo-ros2-control ros-humble-ros2-controllers ros-humble-xacro ros-humble-rviz2
+git clone https://github.com/alexdemir/a1-z1-vision-door-opening.git
+cd a1-z1-vision-door-opening
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+```
+
+```bash
+scripts/watch_course.sh 10             # course of 10 random doors
+scripts/watch_course.sh 10 2150        # the course shown above
+scripts/watch_camera_door.sh random 4  # 4 random doors, one at a time
+scripts/watch_camera_door.sh pull_left # pull | pull_left | push | push_left
+```
+
+Gazebo and RViz open and the robot starts by itself. `GUI=false RVIZ=false` runs without windows.
+
+![RViz](docs/images/rviz.png)
+
+*RViz shows what the robot sees and what it reads from it.*
+
+### Training
+
+Needs Isaac Gym Preview 4, PyTorch, `legged_gym` and `rsl_rl`. Set `RL_ENV` to the Python environment and `LEGGED_GYM_ROOT` to the folder holding `legged_gym/` and `rsl_rl/`.
+
+```bash
+scripts/train.sh stage_a train_stage_a_reach.py --cfg config/training_v2.yaml
+scripts/train.sh stage_b train_stage_b_grasp.py --cfg config/training_v2.yaml --warm_start <stage_a.pt>
+scripts/train.sh stage_c train_stage_c_handle.py --cfg config/training_v2.yaml --warm_start <stage_b.pt>
+scripts/train.sh stage_d train_stage_d_door.py --cfg config/training_v2.yaml --warm_start <stage_c.pt>
+scripts/train.sh push train_stage_e2_traversal.py --cfg config/training_v2.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
+scripts/train.sh pull train_stage_e2_traversal.py --cfg config/training_v2_pull_arm.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
+```
+
+PyTorch checkpoints and the image dataset are not in this repository, so later stages need the checkpoint of the stage before them. Default checkpoint paths in the scripts point to my own runs. The leg policy was fine-tuned from a rough-terrain A1 policy of an earlier project.
+
+---
+
+## Repository Structure
+
+```text
+├── config/                    # rewards, PPO settings, RViz layout
+├── models/                    # trained arm, push, pull and handle-detector models
+├── scripts/
+│   ├── watch_course.sh        # start here: random course
+│   ├── watch_camera_door.sh   # single doors
+│   ├── verify_v2_gazebo.py    # main control loop: policies + state machine
+│   ├── run_course.py          # door after door
+│   ├── train_stage_*.py       # arm, push and pull training
+│   └── finetune_a1_*.py       # leg training
+├── tests/                     # rewards and arm safety checks
+└── src/
+    ├── perception/            # handle detector, door angle, camera views
+    ├── manipulation_rl/       # Isaac Gym environments and rewards
+    ├── arm_control/           # gripper state machine, joint limits, ROS bridge
+    ├── door_simulation/       # doors, worlds, launch file
+    ├── a1_description/        # A1 + Z1 model, leg policy node
+    └── z1_description/        # Z1 model
+```
+
+---
+
+## Limitations
+
+- Simulation only. Nothing was tested on a real robot, and the simulated camera images carry no noise.
+- The robot's **own pose and velocity come from Gazebo**. On a real robot, state estimation such as LiDAR-inertial odometry would have to replace them.
+- Between doors the robot follows a rough route from the simulator (up to 15 cm off per axis on purpose).
+- Door size and weight are fixed, handles are 55–70 cm high, and all doors face the same way.
+- On push doors the hand sometimes slides towards the lever tip. The door still opens.
+
+---
+
+## Credits
+
+- Robot models: Unitree Robotics ([`unitree_ros`](https://github.com/unitreerobotics/unitree_ros)). The Z1 description is under the BSD 3-Clause license in [`src/z1_description/LICENSE`](src/z1_description/LICENSE).
+- Leg training builds on [`legged_gym`](https://github.com/leggedrobotics/legged_gym) and [`rsl_rl`](https://github.com/leggedrobotics/rsl_rl).
+- Built with AI-assisted coding.

@@ -1,0 +1,216 @@
+# Stage D arm, grip-first design (only door_opening differs from training_v2.yaml)
+
+arm_control:
+  control_rate_hz: 25.0
+  joints: [joint1, joint2, joint3, joint4, joint5, joint6, jointGripper]
+  lower_limits: [-2.618, 0.000, -2.880, -1.518, -1.344, -2.793, -1.571]
+  upper_limits: [ 2.618, 2.967,  0.000,  1.518,  1.344,  2.793,  0.000]
+  stow_pose:    [ 0.000, 0.000,  0.000,  0.000,  0.000,  0.000,  0.000]
+  max_delta_rad: [0.08, 0.08, 0.08, 0.10, 0.10, 0.12, 0.15]
+  soft_limit_margin_rad: 0.08
+
+rewards:
+  reach:  # Stage A — v2_exp2 (added ori_progress=5.0, dist_progress=23.0)
+    weights:
+      dist_progress: 23.0   # progress-based: ~0.27 m -> ~+6.2
+      dist_shaping: 0.2     # per-step exp(-k * dist)
+      ori_progress: 5.0     # progress-based * exp(-5 * dist): ~+1.5 to +2.0
+      ori_shaping: 0.1      # per-step exp(-k * ori_err) * exp(-5 * dist) soft gate
+      action_rate: -0.01    # smoothness penalty on ||da||^2
+      joint_limit: -0.1     # soft joint-limit violation penalty
+      collision: -5.0       # terminal arm self/ground collision penalty
+    dist_shaping_k: 8.0
+    ori_shaping_k: 4.0
+    max_progress_clip: 0.08
+    success:
+      dist_tol_m: 0.04
+      ori_tol_rad: 0.26
+      hold_steps: 5
+
+  grasp:  # Stage B — v2_exp4 (all hidden align terms exposed & reduced so grasp_hold dominates)
+    weights:
+      pregrasp_align: 0.40  # was 0.80 — per-step exp(-8 * dist) proximity shaping
+      dist_progress: 15.0   # was hardcoded 15.0 — progress-based approach reward
+      ori_align: 0.15       # was hardcoded 0.35 — per-step wrist angle alignment * near_gate
+      z_align_open: 0.15    # was hardcoded 0.60 — per-step height (dz) alignment while gripper open
+      z_align_close: 0.30   # was hardcoded 1.20 — per-step height (dz) alignment while gripper closing
+      outside_bump: -0.15   # was hardcoded -0.15 — penalty for hitting handle from outside mouth
+      grasp_established: 2.0
+      grasp_hold: 2.0
+      slip_or_drop: -2.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      joint_limit: -1.0
+      collision: -3.0
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    success:
+      hold_steps: 15
+
+  handle_operation:  # Stage C — v2_exp6 (fine-tune from exp5: grasp_maintained 0.7->1.0, handle_hold 2.0->1.5)
+    weights:
+      pregrasp_align: 0.40
+      dist_progress: 15.0
+      ori_align: 0.15
+      z_align_open: 0.15
+      z_align_close: 0.30
+      grasp_established: 0.7
+      grasp_maintained: 1.0
+      handle_progress: 10.0
+      handle_hold: 1.5
+      lost_grasp: -2.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      joint_limit: -1.0
+      collision: -3.0
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    success:
+      target_handle_rad: 0.55
+      hold_steps: 10
+
+  door_opening:  # Stage D — handle height [0.50, 0.70] m world ([0.20, 0.40] m trunk frame)
+    door_pose_x: 0.60
+    urdf_handle_z: 0.65
+    handle_z_min_trunk: 0.20  # 0.20 + 0.30 = 0.50 m world
+    handle_z_max_trunk: 0.40  # 0.40 + 0.30 = 0.70 m world
+    require_contact_at_target: false
+    door_urdf_file: push_door_isaac_raised.urdf
+    grasp_bonus_once: true
+    pull_prob: 1.0               # pull only
+    on_robot:                    # train on the standing / walking robot (z1_arm_on_robot_env.py)
+      robot_cfg: config/training_v2_pull_arm.yaml
+      a1_ckpt: runs/phase3_manipulation_balance/20261223_185211/model_300.pt     # e17 legs, frozen
+      hl_ckpt: runs/v2_learn/stage_e2_traversal/20261223_194608/model_250.pt     # pull traversal, frozen
+      start_x: 0.07              # Gazebo stand-off tolerance
+      start_y: 0.07
+      start_yaw: 0.10
+      start_arm: 0.10            # rad, spread of the raised-arm pose
+      hard_prob: 0.5             # share of episodes that start with the hand near the handle but misplaced (the Gazebo trap)
+      kp_scale: [0.9, 1.1]       # arm motor stiffness
+      joint_damping: [0.2, 0.4, 0.2, 0.2, 0.2, 0.2, 0.2]   # URDF joint damping: Gazebo adds it to the motor's, Isaac drops it
+      kd_scale: [0.8, 1.2]
+    path_front_m: 0.10           # line-up point in front of the lever
+    lead_taper_rad: 0.28         # keep the pull lead of the previous arm
+    jaw_close_dz_m: 0.055        # same closing window as verify_v2_gazebo.py
+    jaw_close_ori_rad: 0.70
+    require_grip_to_open: true   # door rewards only if the latch was released by a two-jaw grip
+    open_jaw_press_rad: 0.21     # 12 deg of lever travel is tolerated without a grip
+    trunk_tilt_deg: 5.0          # random roll/pitch of the arm base, per episode
+    obs_noise: 1.0               # scale of the observation noise
+    weights:
+      # Pre-unlatch (Stage C exp6 halved)
+      pregrasp_align: 0.05     # was 0.20: waiting near the lever must not pay
+      dist_progress: 0.0       # was 7.5, straight-line: replaced by path_progress
+      path_progress: 40.0      # per metre along "first 10 cm in front and level, then forward"
+      misplaced_near: -0.1     # per step, open jaw closer than 8 cm but too low / high / sideways
+      ori_align: 0.02          # was 0.075
+      z_align_open: 0.05       # was 0.30
+      z_align_close: 0.15
+      grasp_established: 5.0   # first grip of the episode only
+      grasp_maintained: 0.10
+      handle_progress: 5.0
+      handle_hold: 0.10
+      # Post-unlatch scaling (user choice: 0.07x)
+      align_unlatched_scale: 0.07
+      handle_hold_unlatched_scale: 0.07
+      grasp_maintained_unlatched: 0.035  # 0.50 * 0.07
+      # Door opening (capped at target_door_rad=0.28 to stop over-extension hack)
+      door_progress: 200.0
+      door_open_vel: 0.0
+      door_hold: 0.1
+      target_reached_bonus: 1.0
+      # Anti-hack & safety penalties
+      unlatched_push: -2.0
+      unlatched_push_scale: 0.1   # effective -0.2/step while forcing latched door (>15 N)
+      lost_grasp: -2.5
+      base_stability: -1.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      collision: -3.0
+      joint_limit: -1.0
+      open_jaw_press: -1.0        # per step, lever turned without a grip
+      jaw_tilt: -0.3              # per rad, near the handle
+    door_progress_cap_rad: 0.0873
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    max_safe_tilt_rad: 0.30
+    unlatch_handle_rad: 0.42
+    success:
+      target_door_rad: 0.0873   # 5 deg: arm unlatches, legs pull
+      hold_steps: 10
+
+  stage_e2_traversal:  # Stage E.2 — v2_exp45_push_sim2sim (100% PUSH specialist, 0.65 m handle, sim-to-sim DR enabled)
+    max_episode_length: 325  # Episode length: 325 steps = 13 s @ 25 Hz
+    enable_arm_residual: true  # True: high-level policy adds small residual corrections to 6 arm joints
+    arm_residual_scale: 0.15   # Arm residual scale (±15% on top of frozen Stage D)
+    arm_kp_scale: 1.0          # Arm PD stiffness multiplier (1.0 = match Stage D stiffness)
+    lock_base_until_unlatched: true  # Hold base at [0,0,0] until unlatched to stabilize grasp
+    use_pull_phase2_script: false    # Pure RL control after unlatch (testing with fixed dones_out first)
+    pull_no_fwd_open_rad: 1.05 # ~60 deg: block vx>0 on PULL until door clears proven 60 deg width
+    pull_hook_release_rad: 0.45 # ~26 deg: release gripper early & stop dragging behind door
+    pull_hook_done_rad: 1.20    # ~69 deg: finish open-arm sweep and fold to compact home stow
+    pull_hook_j1_rad: 0.45      # Dynamic joint1 sweep angle (multiplied by -escape_y_dir)
+    auto_stow_open_rad: 0.75   # ~43 deg: PUSH stow threshold (PULL uses pull_hook_done_rad)
+    spawn_y_offset_hinge_opp: 0.0 # Center spawn (early release + hook sweep opens door to ~104 deg!)
+    spawn_yaw_toward_handle: 0.0  # Straight approach (no diagonal hack needed!)
+    pull_prob: 0.0             # PUSH door ratio (0.0 = 100% PUSH specialist)
+    sim2sim_latency_steps: 2   # 80 ms command delay @ 25 Hz (PhysX -> Gazebo ODE)
+    sim2sim_vel_noise: 0.06    # Linear/angular velocity observation noise
+    sim2sim_vel_scale_min: 0.80 # Random velocity command scale lower bound
+    sim2sim_vel_scale_max: 1.15 # Random velocity command scale upper bound
+    sim2sim_spawn_x_noise: 0.06 # Random spawn x jitter (±m)
+    door_pose_x: 0.60          # Door x position relative to robot spawn (m)
+    unlatch_handle_rad: 0.42   # ~24 deg: handle angle threshold to unlatch the door
+    target_open_rad: 1.05      # ~60 deg: cap for open_angle_progress and reference for pass soft gate
+    pass_offset_x: 0.45        # Traversal completion threshold: robot_x >= door_x + 0.45 m
+    pass_min_open_rad: 0.95    # ~54 deg: matches proven physical clearance (60 deg = 100% pass at y=+0.15)
+    pass_y_min: -0.20          # Inner doorway frame right edge (m)
+    pass_y_max: 0.65           # Inner doorway frame left edge (m)
+    doorway_center_y: 0.20     # Target centerline inside open doorway (m)
+    pass_max_yaw_rad: 0.75     # ~43 deg: robot must face forward when passing through doorway
+    corridor_y_min: -0.60      # Virtual right corridor wall (terminates episode if crossed)
+    corridor_y_max: 0.85       # Virtual left corridor wall (terminates episode if crossed)
+    pass_gate_k: 4.0           # Soft gate sharpness for pass_progress: exp(-k * (target_open - open))
+    retreat_target_x: -0.45    # Cap for PULL backward retreat progress reward (m)
+    retreat_target_y: 0.35     # Cap for PULL hinge-opposite lateral retreat reward (m; sign computed dynamically)
+    retreat_gate_rad: 0.65     # ~37 deg: door open angle below which retreat rewards remain active
+    weights:
+      unlatch_bonus: 5.0          # Lowered one-time bonus when door is first unlatched
+      open_angle_progress: 10.0   # Lowered monotonic door opening progress (0 -> 1.05 rad => ~+10.5)
+      retreat_progress: 8.0       # rx: backward (-x) retreat reward after unlatch (cap -0.45 m => max +3.6)
+      retreat_y_progress: 0.0     # Disabled: pulled robot toward right frame post (y=-0.19) and blocked pass
+      pass_progress: 30.0         # pp: escalated forward (+x) traversal progress (drives mean_max_robot_x)
+      passed_bonus: 80.0          # Largest one-time bonus when door traversal succeeds (+ ends episode)
+      base_tilt: -1.0             # Trunk tilt penalty (roll^2 + pitch^2)
+      door_body_collision: -1.0   # Balanced penalty to avoid brushing door edge without freezing
+      action_rate: -0.003         # Consecutive action diff penalty (smooths motion)
+      yaw_align: -0.05            # Per-step heading penalty (keeps robot facing +x, stops reverse donuts)
+      doorway_y: -0.20            # Post-stow centering penalty toward proven safe lane y=+0.20
+      corridor_fail_penalty: -2.0 # Lighter penalty when leaving virtual corridor walls (avoids freezing)
+    ppo:
+      actor_hidden_dims: [128, 64]  # Actor (policy) MLP hidden layer sizes
+      critic_hidden_dims: [128, 64] # Critic (value) MLP hidden layer sizes
+      activation: elu               # Hidden layer activation function
+      init_noise_std: 0.6           # Initial exploration noise std (higher = broader initial exploration)
+      learning_rate: 1.0e-4         # Standard LR for training PUSH specialist from scratch
+      schedule: adaptive            # Adjusts LR dynamically to hit desired_kl (or fixed)
+      desired_kl: 0.01              # Target KL divergence for adaptive LR schedule
+      clip_param: 0.2               # PPO ratio clipping range (stabilizes policy updates)
+      entropy_coef: 0.005           # Balanced exploration for PUSH specialist
+      gamma: 0.99                   # Discount factor for future rewards
+      lam: 0.95                     # GAE advantage smoothing parameter
+      num_steps_per_env: 24         # Rollout steps collected per env before each update
+      num_learning_epochs: 5        # Number of optimization epochs per rollout batch
+      num_mini_batches: 4           # Number of mini-batches per epoch
+
+monitoring:
+  root_dir: runs/v2_learn
+  enable_csv: true
+  csv_flush_interval_episodes: 10
+  enable_tensorboard: true
+  tb_log_interval_episodes: 5
+  rolling_window_episodes: 50

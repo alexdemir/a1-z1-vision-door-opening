@@ -1,0 +1,227 @@
+# Stage E.2 PULL, contact-free passing. Based on pull run 20261223_001414 + clean-pass rewards + policy corrects the scripted arm sweep.
+arm_control:
+  control_rate_hz: 25.0
+  joints:
+  - joint1
+  - joint2
+  - joint3
+  - joint4
+  - joint5
+  - joint6
+  - jointGripper
+  lower_limits:
+  - -2.618
+  - 0.0
+  - -2.88
+  - -1.518
+  - -1.344
+  - -2.793
+  - -1.571
+  upper_limits:
+  - 2.618
+  - 2.967
+  - 0.0
+  - 1.518
+  - 1.344
+  - 2.793
+  - 0.0
+  stow_pose:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  max_delta_rad:
+  - 0.08
+  - 0.08
+  - 0.08
+  - 0.1
+  - 0.1
+  - 0.12
+  - 0.15
+  soft_limit_margin_rad: 0.08
+rewards:
+  reach:
+    weights:
+      dist_progress: 23.0
+      dist_shaping: 0.2
+      ori_progress: 5.0
+      ori_shaping: 0.1
+      action_rate: -0.01
+      joint_limit: -0.1
+      collision: -5.0
+    dist_shaping_k: 8.0
+    ori_shaping_k: 4.0
+    max_progress_clip: 0.08
+    success:
+      dist_tol_m: 0.04
+      ori_tol_rad: 0.26
+      hold_steps: 5
+  grasp:
+    weights:
+      pregrasp_align: 0.4
+      dist_progress: 15.0
+      ori_align: 0.15
+      z_align_open: 0.15
+      z_align_close: 0.3
+      outside_bump: -0.15
+      grasp_established: 2.0
+      grasp_hold: 2.0
+      slip_or_drop: -2.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      joint_limit: -1.0
+      collision: -3.0
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    success:
+      hold_steps: 15
+  handle_operation:
+    weights:
+      pregrasp_align: 0.4
+      dist_progress: 15.0
+      ori_align: 0.15
+      z_align_open: 0.15
+      z_align_close: 0.3
+      grasp_established: 0.7
+      grasp_maintained: 1.0
+      handle_progress: 10.0
+      handle_hold: 1.5
+      lost_grasp: -2.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      joint_limit: -1.0
+      collision: -3.0
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    success:
+      target_handle_rad: 0.55
+      hold_steps: 10
+  door_opening:
+    door_pose_x: 0.6
+    urdf_handle_z: 0.65
+    handle_z_min_trunk: 0.2
+    handle_z_max_trunk: 0.4
+    require_contact_at_target: false
+    weights:
+      pregrasp_align: 0.2
+      dist_progress: 7.5
+      ori_align: 0.075
+      z_align_open: 0.075
+      z_align_close: 0.15
+      grasp_established: 0.35
+      grasp_maintained: 0.5
+      handle_progress: 5.0
+      handle_hold: 0.75
+      align_unlatched_scale: 0.07
+      handle_hold_unlatched_scale: 0.07
+      grasp_maintained_unlatched: 0.035
+      door_progress: 200.0
+      door_open_vel: 0.0
+      door_hold: 0.1
+      target_reached_bonus: 1.0
+      unlatched_push: -2.0
+      unlatched_push_scale: 0.1
+      lost_grasp: -2.5
+      base_stability: -1.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      collision: -3.0
+      joint_limit: -2.0
+    door_progress_cap_rad: 0.28
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    max_safe_tilt_rad: 0.3
+    unlatch_handle_rad: 0.42
+    success:
+      target_door_rad: 0.28
+      hold_steps: 10
+  stage_e2_traversal:
+    max_episode_length: 325
+    enable_arm_residual: true
+    arm_residual_scale: 0.15
+    arm_kp_scale: 1.0
+    lock_base_until_unlatched: true
+    use_pull_phase2_script: false
+    pull_no_fwd_open_rad: 1.05
+    pull_hook_release_rad: 0.45
+    pull_hook_done_rad: 1.2
+    pull_hook_j1_rad: 0.45
+    auto_stow_open_rad: 0.75
+    spawn_y_offset_hinge_opp: 0.0
+    spawn_yaw_toward_handle: 0.0
+    pull_prob: 1.0
+    sim2sim_latency_steps: 2
+    sim2sim_vel_noise: 0.06
+    sim2sim_vel_scale_min: 0.8
+    sim2sim_vel_scale_max: 1.15
+    sim2sim_spawn_x_noise: 0.06
+    door_pose_x: 0.6
+    unlatch_handle_rad: 0.42
+    target_open_rad: 1.05
+    pass_offset_x: 0.45
+    pass_min_open_rad: 0.95
+    pass_y_min: -0.2
+    pass_y_max: 0.65
+    doorway_center_y: 0.2
+    pass_max_yaw_rad: 0.75
+    corridor_y_min: -0.6
+    corridor_y_max: 0.85
+    pass_gate_k: 4.0
+    retreat_target_x: -0.45
+    retreat_target_y: 0.35
+    retreat_gate_rad: 0.65
+    weights:
+      unlatch_bonus: 5.0
+      open_angle_progress: 10.0
+      retreat_progress: 8.0
+      retreat_y_progress: 0.0
+      pass_progress: 30.0
+      passed_bonus: 80.0
+      base_tilt: -1.0
+      door_body_collision: -2.0
+      action_rate: -0.003
+      yaw_align: -0.05
+      doorway_y: -0.2
+      corridor_fail_penalty: -2.0
+      sweep_zone: -0.2
+    ppo:
+      actor_hidden_dims:
+      - 128
+      - 64
+      critic_hidden_dims:
+      - 128
+      - 64
+      activation: elu
+      init_noise_std: 0.6
+      learning_rate: 5.0e-05
+      schedule: adaptive
+      desired_kl: 0.01
+      clip_param: 0.2
+      entropy_coef: 0.0005
+      gamma: 0.99
+      lam: 0.95
+      num_steps_per_env: 24
+      num_learning_epochs: 5
+      num_mini_batches: 4
+    clean_pass_only: true
+    touch_force_n: 5.0
+    half_open_prob: 0.0
+    pull_hook_residual_rad: 0.3
+    half_open_min_rad: 0.5
+    half_open_max_rad: 0.9
+    half_open_pos_jitter: 0.05
+    half_open_hand_dx: 0.5
+    half_open_hand_dy: 0.1
+monitoring:
+  root_dir: runs/v2_learn
+  enable_csv: true
+  csv_flush_interval_episodes: 10
+  enable_tensorboard: true
+  tb_log_interval_episodes: 5
+  rolling_window_episodes: 50
