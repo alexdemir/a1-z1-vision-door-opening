@@ -74,7 +74,7 @@ class Z1GraspEnv:
     def __init__(
         self,
         num_envs: int = 256,
-        cfg_path: str = REPO_ROOT + '/config/training.yaml',
+        cfg_path: str = REPO_ROOT + '/config/arm.yaml',
         device: str = 'cuda:0',
         headless: bool = True,
     ):

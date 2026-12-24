@@ -3,7 +3,7 @@
 Phase 4.2 — Stage A (Arm Reach) Teacher PPO Training Script.
 
 Trains the Z1 6-DOF arm (+1 gripper held open) in Isaac Gym using privileged
-target handle pose/approach direction, modular reach_reward from config/training.yaml,
+target handle pose/approach direction, modular reach_reward from config/arm.yaml,
 and lightweight CSV + optional TensorBoard monitoring.
 
 Exports the trained actor weights to:
@@ -125,7 +125,7 @@ def main():
     parser.add_argument('--num_envs', type=int, default=1024, help='Parallel Isaac Gym envs')
     parser.add_argument('--max_iterations', type=int, default=300, help='Total PPO iterations')
     parser.add_argument('--save_interval', type=int, default=50, help='Checkpoint save interval')
-    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/training.yaml')
+    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/arm.yaml')
     parser.add_argument('--export_npz', type=str, default=REPO_ROOT + '/models/z1_teacher_reach.npz')
     parser.add_argument('--no_export', action='store_true', help='Skip .npz export (for smoke tests)')
     args = parser.parse_args()

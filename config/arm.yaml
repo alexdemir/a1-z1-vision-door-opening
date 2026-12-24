@@ -1,0 +1,125 @@
+# Arm policy, stages A-D (fixed base): reach -> grasp -> turn the handle -> open the door
+
+arm_control:
+  control_rate_hz: 25.0
+  joints: [joint1, joint2, joint3, joint4, joint5, joint6, jointGripper]
+  lower_limits: [-2.618, 0.000, -2.880, -1.518, -1.344, -2.793, -1.571]
+  upper_limits: [ 2.618, 2.967,  0.000,  1.518,  1.344,  2.793,  0.000]
+  stow_pose:    [ 0.000, 0.000,  0.000,  0.000,  0.000,  0.000,  0.000]
+  max_delta_rad: [0.08, 0.08, 0.08, 0.10, 0.10, 0.12, 0.15]
+  soft_limit_margin_rad: 0.08
+
+rewards:
+  reach:  # Stage A — v2_exp2 (added ori_progress=5.0, dist_progress=23.0)
+    weights:
+      dist_progress: 23.0   # progress-based: ~0.27 m -> ~+6.2
+      dist_shaping: 0.2     # per-step exp(-k * dist)
+      ori_progress: 5.0     # progress-based * exp(-5 * dist): ~+1.5 to +2.0
+      ori_shaping: 0.1      # per-step exp(-k * ori_err) * exp(-5 * dist) soft gate
+      action_rate: -0.01    # smoothness penalty on ||da||^2
+      joint_limit: -0.1     # soft joint-limit violation penalty
+      collision: -5.0       # terminal arm self/ground collision penalty
+    dist_shaping_k: 8.0
+    ori_shaping_k: 4.0
+    max_progress_clip: 0.08
+    success:
+      dist_tol_m: 0.04
+      ori_tol_rad: 0.26
+      hold_steps: 5
+
+  grasp:  # Stage B — v2_exp4 (all hidden align terms exposed & reduced so grasp_hold dominates)
+    weights:
+      pregrasp_align: 0.40  # was 0.80 — per-step exp(-8 * dist) proximity shaping
+      dist_progress: 15.0   # was hardcoded 15.0 — progress-based approach reward
+      ori_align: 0.15       # was hardcoded 0.35 — per-step wrist angle alignment * near_gate
+      z_align_open: 0.15    # was hardcoded 0.60 — per-step height (dz) alignment while gripper open
+      z_align_close: 0.30   # was hardcoded 1.20 — per-step height (dz) alignment while gripper closing
+      outside_bump: -0.15   # was hardcoded -0.15 — penalty for hitting handle from outside mouth
+      grasp_established: 2.0
+      grasp_hold: 2.0
+      slip_or_drop: -2.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      joint_limit: -1.0
+      collision: -3.0
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    success:
+      hold_steps: 15
+
+  handle_operation:  # Stage C — v2_exp6 (fine-tune from exp5: grasp_maintained 0.7->1.0, handle_hold 2.0->1.5)
+    weights:
+      pregrasp_align: 0.40
+      dist_progress: 15.0
+      ori_align: 0.15
+      z_align_open: 0.15
+      z_align_close: 0.30
+      grasp_established: 0.7
+      grasp_maintained: 1.0
+      handle_progress: 10.0
+      handle_hold: 1.5
+      lost_grasp: -2.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      joint_limit: -1.0
+      collision: -3.0
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    success:
+      target_handle_rad: 0.55
+      hold_steps: 10
+
+  door_opening:  # Stage D — handle height [0.50, 0.70] m world ([0.20, 0.40] m trunk frame)
+    door_pose_x: 0.60
+    urdf_handle_z: 0.65
+    handle_z_min_trunk: 0.20  # 0.20 + 0.30 = 0.50 m world
+    handle_z_max_trunk: 0.40  # 0.40 + 0.30 = 0.70 m world
+    require_contact_at_target: false
+    weights:
+      # Pre-unlatch (Stage C exp6 halved)
+      pregrasp_align: 0.20
+      dist_progress: 7.5
+      ori_align: 0.075
+      z_align_open: 0.075
+      z_align_close: 0.15
+      grasp_established: 0.35
+      grasp_maintained: 0.50
+      handle_progress: 5.0
+      handle_hold: 0.75
+      # Post-unlatch scaling (user choice: 0.07x)
+      align_unlatched_scale: 0.07
+      handle_hold_unlatched_scale: 0.07
+      grasp_maintained_unlatched: 0.035  # 0.50 * 0.07
+      # Door opening (capped at target_door_rad=0.28 to stop over-extension hack)
+      door_progress: 200.0
+      door_open_vel: 0.0
+      door_hold: 0.1
+      target_reached_bonus: 1.0
+      # Anti-hack & safety penalties
+      unlatched_push: -2.0
+      unlatched_push_scale: 0.1   # effective -0.2/step while forcing latched door (>15 N)
+      lost_grasp: -2.5
+      base_stability: -1.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      collision: -3.0
+      joint_limit: -2.0
+    door_progress_cap_rad: 0.28
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    max_safe_tilt_rad: 0.30
+    unlatch_handle_rad: 0.42
+    success:
+      target_door_rad: 0.28
+      hold_steps: 10
+
+monitoring:
+  root_dir: runs/v2_learn
+  enable_csv: true
+  csv_flush_interval_episodes: 10
+  enable_tensorboard: true
+  tb_log_interval_episodes: 5
+  rolling_window_episodes: 50

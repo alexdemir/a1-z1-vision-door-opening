@@ -17,7 +17,7 @@ from manipulation_rl import (
     reach_reward,
 )
 
-CFG_PATH = os.path.join(PROJECT_ROOT, 'config', 'training.yaml')
+CFG_PATH = os.path.join(PROJECT_ROOT, 'config', 'arm.yaml')
 
 
 def test_z1_safe_controller_clamping_rate_limit_and_estop():

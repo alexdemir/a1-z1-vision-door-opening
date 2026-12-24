@@ -162,7 +162,7 @@ def main():
     parser.add_argument('--max_iterations', type=int, default=400)
     parser.add_argument('--save_interval', type=int, default=100)
     parser.add_argument('--warm_start', type=str, default='', help='Stage C .pt checkpoint (auto-detected if empty)')
-    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/training.yaml')
+    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/arm.yaml')
     parser.add_argument('--export_npz', type=str, default=REPO_ROOT + '/models/z1_teacher_door.npz')
     parser.add_argument('--no_export', action='store_true')
     parser.add_argument('--show', action='store_true', help='Open Isaac Gym 3D viewer window')

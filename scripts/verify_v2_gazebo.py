@@ -41,11 +41,11 @@ sys.path.insert(0, os.path.join(PROJECT_ROOT, 'src', 'perception'))
 from arm_control import SingleGripperController
 from arm_control.z1_ros_bridge import Z1RosBridge
 
-CFG_PATH = os.path.join(PROJECT_ROOT, 'config', 'training_v2.yaml')
+CFG_PATH = os.path.join(PROJECT_ROOT, 'config', 'push.yaml')
 ARM_POLICY_PATH = os.path.join(PROJECT_ROOT, 'models', 'v2_learn', 'z1_arm_path.npz')
 PUSH_POLICY_PATH = os.path.join(PROJECT_ROOT, 'models', 'v2_learn', 'e2_push.npz')
 PULL_POLICY_PATH = os.environ.get('E2_PULL_NPZ', os.path.join(PROJECT_ROOT, 'models', 'v2_learn', 'e2_pull_arm.npz'))
-PULL_CFG_PATH = os.path.join(PROJECT_ROOT, 'config', 'training_v2_pull_arm.yaml')  # config the pull policy was trained with
+PULL_CFG_PATH = os.path.join(PROJECT_ROOT, 'config', 'pull.yaml')  # config the pull policy was trained with
 GRIP_SHIFT_M = 0.015          # grip 1.5 cm nearer the free tip: at the middle the hand slid off at the pivot end (left pull 4 of 55 -> 0 of 40)
 HANDLE_GATE_M = 0.15          # camera, door open: a handle detection further than this from where the leaf carries it is wrong
 LEVER_MIDDLE = np.array([-0.065, 0.065, 0.0], dtype=np.float64)   # middle between the two points the camera finds

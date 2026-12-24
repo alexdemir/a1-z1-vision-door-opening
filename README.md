@@ -82,7 +82,7 @@ Opening a door only pays off after the handle is grasped and turned, which rando
 - The arm was then fine-tuned **on the walking robot** instead of a fixed base, with a reward for the path to the handle.
 - The legs were fine-tuned with trot-timing and foot-slip rewards.
 - The push and pull policies use 80 ms command delay, velocity noise and velocity scaling to narrow the gap between Isaac Gym and Gazebo.
-- All rewards and PPO settings are in [`config/`](config).
+- [`config/`](config) holds one file per final model, with the exact reward values it was trained with. PPO settings of push and pull are in the same files; those of the arm are in `scripts/train_stage_*.py`. Leg rewards are in `scripts/finetune_a1_*.py`.
 
 ### 3. Perception
 
@@ -144,22 +144,23 @@ Gazebo and RViz open and the robot starts by itself. `GUI=false RVIZ=false` runs
 Needs Isaac Gym Preview 4, PyTorch, `legged_gym` and `rsl_rl`. Set `RL_ENV` to the Python environment and `LEGGED_GYM_ROOT` to the folder holding `legged_gym/` and `rsl_rl/`.
 
 ```bash
-scripts/train.sh stage_a train_stage_a_reach.py --cfg config/training_v2.yaml
-scripts/train.sh stage_b train_stage_b_grasp.py --cfg config/training_v2.yaml --warm_start <stage_a.pt>
-scripts/train.sh stage_c train_stage_c_handle.py --cfg config/training_v2.yaml --warm_start <stage_b.pt>
-scripts/train.sh stage_d train_stage_d_door.py --cfg config/training_v2.yaml --warm_start <stage_c.pt>
-scripts/train.sh push train_stage_e2_traversal.py --cfg config/training_v2.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
-scripts/train.sh pull train_stage_e2_traversal.py --cfg config/training_v2_pull_arm.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
+scripts/train.sh stage_a train_stage_a_reach.py --cfg config/arm.yaml
+scripts/train.sh stage_b train_stage_b_grasp.py --cfg config/arm.yaml --warm_start <stage_a.pt>
+scripts/train.sh stage_c train_stage_c_handle.py --cfg config/arm.yaml --warm_start <stage_b.pt>
+scripts/train.sh stage_d train_stage_d_door.py --cfg config/arm.yaml --warm_start <stage_c.pt>
+scripts/train.sh push train_stage_e2_traversal.py --cfg config/push.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
+scripts/train.sh pull train_stage_e2_traversal.py --cfg config/pull.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
+scripts/train.sh arm train_stage_d_door.py --cfg config/arm_on_robot.yaml --on_robot --resume <stage_d.pt>
 ```
 
-PyTorch checkpoints and the image dataset are not in this repository, so later stages need the checkpoint of the stage before them. Default checkpoint paths in the scripts point to my own runs. The leg policy was fine-tuned from a rough-terrain A1 policy of an earlier project.
+PyTorch checkpoints and the image dataset are not in this repository, so later stages need the checkpoint of the stage before them. Default checkpoint paths in the scripts and in `config/arm_on_robot.yaml` point to my own runs; replace them with yours. The leg policy was fine-tuned from a rough-terrain A1 policy of an earlier project.
 
 ---
 
 ## Repository Structure
 
 ```text
-├── config/                    # rewards, PPO settings, RViz layout
+├── config/                    # one reward file per model, RViz layout
 ├── models/                    # trained arm, push, pull and handle-detector models
 ├── scripts/
 │   ├── watch_course.sh        # start here: random course
@@ -187,6 +188,12 @@ PyTorch checkpoints and the image dataset are not in this repository, so later s
 - Between doors the robot follows a rough route from the simulator (up to 15 cm off per axis on purpose).
 - Door size and weight are fixed, handles are 55–70 cm high, and all doors face the same way.
 - On push doors the hand sometimes slides towards the lever tip. The door still opens.
+
+---
+
+## License
+
+My code is released under the [MIT License](LICENSE). The Unitree robot models keep their own license, see below.
 
 ---
 

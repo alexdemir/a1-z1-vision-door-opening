@@ -1,0 +1,97 @@
+# Pull policy (e2_pull_arm.npz): rewards, sim-to-sim randomization and PPO settings
+
+arm_control:
+  control_rate_hz: 25.0
+  joints: [joint1, joint2, joint3, joint4, joint5, joint6, jointGripper]
+  lower_limits: [-2.618, 0.000, -2.880, -1.518, -1.344, -2.793, -1.571]
+  upper_limits: [ 2.618, 2.967,  0.000,  1.518,  1.344,  2.793,  0.000]
+  stow_pose:    [ 0.000, 0.000,  0.000,  0.000,  0.000,  0.000,  0.000]
+  max_delta_rad: [0.08, 0.08, 0.08, 0.10, 0.10, 0.12, 0.15]
+  soft_limit_margin_rad: 0.08
+
+rewards:
+  stage_e2_traversal:
+    max_episode_length: 325
+    enable_arm_residual: true
+    arm_residual_scale: 0.15
+    arm_kp_scale: 1.0
+    lock_base_until_unlatched: true
+    use_pull_phase2_script: false
+    pull_no_fwd_open_rad: 1.05
+    pull_hook_release_rad: 0.45
+    pull_hook_done_rad: 1.2
+    pull_hook_j1_rad: 0.45
+    auto_stow_open_rad: 0.75
+    spawn_y_offset_hinge_opp: 0.0
+    spawn_yaw_toward_handle: 0.0
+    pull_prob: 1.0
+    sim2sim_latency_steps: 2
+    sim2sim_vel_noise: 0.06
+    sim2sim_vel_scale_min: 0.8
+    sim2sim_vel_scale_max: 1.15
+    sim2sim_spawn_x_noise: 0.06
+    door_pose_x: 0.6
+    unlatch_handle_rad: 0.42
+    target_open_rad: 1.05
+    pass_offset_x: 0.45
+    pass_min_open_rad: 0.95
+    pass_y_min: -0.2
+    pass_y_max: 0.65
+    doorway_center_y: 0.2
+    pass_max_yaw_rad: 0.75
+    corridor_y_min: -0.6
+    corridor_y_max: 0.85
+    pass_gate_k: 4.0
+    retreat_target_x: -0.45
+    retreat_target_y: 0.35
+    retreat_gate_rad: 0.65
+    weights:
+      unlatch_bonus: 5.0
+      open_angle_progress: 10.0
+      retreat_progress: 8.0
+      retreat_y_progress: 0.0
+      pass_progress: 30.0
+      passed_bonus: 80.0
+      base_tilt: -1.0
+      door_body_collision: -2.0
+      action_rate: -0.003
+      yaw_align: -0.05
+      doorway_y: -0.2
+      corridor_fail_penalty: -2.0
+      sweep_zone: -0.2
+    ppo:
+      actor_hidden_dims:
+      - 128
+      - 64
+      critic_hidden_dims:
+      - 128
+      - 64
+      activation: elu
+      init_noise_std: 0.6
+      learning_rate: 5.0e-05
+      schedule: adaptive
+      desired_kl: 0.01
+      clip_param: 0.2
+      entropy_coef: 0.0005
+      gamma: 0.99
+      lam: 0.95
+      num_steps_per_env: 24
+      num_learning_epochs: 5
+      num_mini_batches: 4
+    clean_pass_only: true
+    touch_force_n: 5.0
+    half_open_prob: 0.0
+    pull_hook_residual_rad: 0.3
+    half_open_min_rad: 0.5
+    half_open_max_rad: 0.9
+    half_open_pos_jitter: 0.05
+    half_open_hand_dx: 0.5
+    half_open_hand_dy: 0.1
+
+monitoring:
+  root_dir: runs/v2_learn
+  enable_csv: true
+  csv_flush_interval_episodes: 10
+  enable_tensorboard: true
+  tb_log_interval_episodes: 5
+  rolling_window_episodes: 50

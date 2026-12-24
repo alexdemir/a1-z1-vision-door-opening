@@ -5,7 +5,7 @@ Modular, stage-specific reward functions for Z1 door manipulation:
   - handle_operation_reward (Stage C)
   - door_opening_reward (Stage D)
 
-All weights, tolerances, and hold durations come from config/training.yaml.
+All weights, tolerances, and hold durations come from config/arm.yaml.
 Every term is returned individually so learning curves and reward-hacking tests
 can inspect each component independently from total reward and success criteria.
 """

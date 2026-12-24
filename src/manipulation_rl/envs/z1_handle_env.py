@@ -150,7 +150,7 @@ class Z1HandleOpEnv:
     def __init__(
         self,
         num_envs: int = 1024,
-        cfg_path: str = REPO_ROOT + '/config/training.yaml',
+        cfg_path: str = REPO_ROOT + '/config/arm.yaml',
         device: str = 'cuda:0',
         headless: bool = True,
     ):

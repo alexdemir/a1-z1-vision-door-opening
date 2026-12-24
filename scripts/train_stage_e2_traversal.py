@@ -2,7 +2,7 @@
 """
 Stage E.2 — Hierarchical A1 + Z1 Door Opening & Traversal High-Level PPO Training.
 
-Reads ALL Stage E.2 rewards AND PPO hyperparameters from config/training_v2.yaml.
+Reads ALL Stage E.2 rewards AND PPO hyperparameters from config/push.yaml.
 """
 import os
 
@@ -105,7 +105,7 @@ def main():
     parser.add_argument('--num_envs', type=int, default=512)
     parser.add_argument('--max_iterations', type=int, default=300)
     parser.add_argument('--save_interval', type=int, default=50)
-    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/training_v2.yaml')
+    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/push.yaml')
     parser.add_argument('--a1_ckpt', type=str, default=REPO_ROOT + '/runs/phase3_manipulation_balance/20261221_123449/model_200.pt')
     parser.add_argument('--arm_ckpt', type=str, default=REPO_ROOT + '/runs/v2_learn/stage_d_door/20261221_231340/model_150.pt')
     parser.add_argument('--show', action='store_true')

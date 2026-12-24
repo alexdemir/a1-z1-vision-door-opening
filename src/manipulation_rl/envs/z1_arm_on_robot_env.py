@@ -291,7 +291,7 @@ class Z1ArmOnRobotEnv:
 
     def __init__(self, num_envs: int, cfg: dict, device: str = 'cuda:0', headless: bool = True):
         c = cfg['rewards']['door_opening']['on_robot']
-        self.s = A1Z1ArmTrainSim(cfg, c['hl_ckpt'], num_envs=num_envs, cfg_path=c['robot_cfg'], a1_ckpt=c['a1_ckpt'],
+        self.s = A1Z1ArmTrainSim(cfg, c['hl_ckpt'], num_envs=num_envs, cfg_path=c['robot_cfg'], a1_ckpt=c['a1_ckpt'], arm_ckpt='',
                                  device=device, headless=headless)
         self.num_envs, self.num_obs, self.num_actions, self.num_privileged_obs = num_envs, 40, 7, None
         self.max_episode_length, self.device = self.s.max_episode_length, device

@@ -7,7 +7,7 @@ Architecture (industry-standard hierarchical loco-manipulation):
   - Trainable high-level traversal policy (25 Hz, 3-dim [vx, vy, yaw_rate] commands)
 
 All Stage E.2 reward weights, soft-gate sharpness, and tolerances come from
-config/training_v2.yaml -> rewards.stage_e2_traversal.
+config/push.yaml -> rewards.stage_e2_traversal.
 """
 import os
 
@@ -131,7 +131,7 @@ class A1Z1DoorTraversalEnv:
     def __init__(
         self,
         num_envs: int = 512,
-        cfg_path: str = REPO_ROOT + '/config/training_v2.yaml',
+        cfg_path: str = REPO_ROOT + '/config/push.yaml',
         a1_ckpt: str = REPO_ROOT + '/runs/phase3_manipulation_balance/20261221_123449/model_200.pt',
         arm_ckpt: str = REPO_ROOT + '/runs/v2_learn/stage_d_door/20261221_231340/model_150.pt',
         device: str = 'cuda:0',
@@ -161,7 +161,7 @@ class A1Z1DoorTraversalEnv:
         self.a1_default_q = torch.tensor(A1_DEFAULT_ANGLES, device=device, dtype=torch.float32)
 
         self.a1_policy = _load_frozen_actor(a1_ckpt, device)
-        self.arm_policy = _load_frozen_actor(arm_ckpt, device)
+        self.arm_policy = _load_frozen_actor(arm_ckpt, device) if arm_ckpt else None     # None: the arm is what is being trained
 
         self.door_x = float(self.ecfg.get('door_pose_x', 0.60))
         self.unlatch_rad = float(self.ecfg.get('unlatch_handle_rad', 0.42))

@@ -10,7 +10,7 @@ import numpy as np
 import yaml
 
 
-DEFAULT_CONFIG_PATH = REPO_ROOT + '/config/training.yaml'
+DEFAULT_CONFIG_PATH = REPO_ROOT + '/config/arm.yaml'
 
 
 @dataclass

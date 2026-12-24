@@ -4,7 +4,7 @@ Phase 4.3 — Stage B (Grasp) Teacher PPO Training Script.
 
 Warm-starts from the latest Stage A (Arm Reach) checkpoint (exact 36 -> 7 interface),
 unlocks jointGripper, and trains verified handle grasping using grasp_reward from
-config/training.yaml + lightweight CSV/TensorBoard monitoring.
+config/arm.yaml + lightweight CSV/TensorBoard monitoring.
 
 Exports the trained actor weights to:
   models/z1_teacher_grasp.npz
@@ -137,7 +137,7 @@ def main():
     parser.add_argument('--max_iterations', type=int, default=400)
     parser.add_argument('--save_interval', type=int, default=100)
     parser.add_argument('--warm_start', type=str, default='', help='Stage A .pt checkpoint (auto-detected if empty)')
-    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/training.yaml')
+    parser.add_argument('--cfg', type=str, default=REPO_ROOT + '/config/arm.yaml')
     parser.add_argument('--export_npz', type=str, default=REPO_ROOT + '/models/z1_teacher_grasp.npz')
     parser.add_argument('--no_export', action='store_true')
     parser.add_argument('--show', action='store_true', help='Open Isaac Gym 3D viewer window during training')

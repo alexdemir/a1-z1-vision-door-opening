@@ -4,7 +4,7 @@ Stage A (Arm Reach) — Vectorized Isaac Gym Teacher Environment for Unitree Z1.
 - Fixed A1 trunk reference frame (Z1 mounted at [0.075, 0.0, 0.0585] matching
   config/transforms.yaml; trunk collision box included for self-collision checks).
 - Uses exact official Z1 URDF limits, 25 Hz delta-q action mapping, and modular
-  reach_reward weights/tolerances loaded directly from config/training.yaml.
+  reach_reward weights/tolerances loaded directly from config/arm.yaml.
 - Exposes a VecEnv wrapper compatible with rsl_rl OnPolicyRunner.
 """
 import os
@@ -38,7 +38,7 @@ class Z1ReachEnv:
     def __init__(
         self,
         num_envs: int = 256,
-        cfg_path: str = REPO_ROOT + '/config/training.yaml',
+        cfg_path: str = REPO_ROOT + '/config/arm.yaml',
         device: str = 'cuda:0',
         headless: bool = True,
     ):

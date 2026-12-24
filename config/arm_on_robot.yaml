@@ -1,0 +1,91 @@
+# Final arm policy (z1_arm_path.npz): stage D fine-tuned on the walking robot, with a reward for the path to the handle
+
+arm_control:
+  control_rate_hz: 25.0
+  joints: [joint1, joint2, joint3, joint4, joint5, joint6, jointGripper]
+  lower_limits: [-2.618, 0.000, -2.880, -1.518, -1.344, -2.793, -1.571]
+  upper_limits: [ 2.618, 2.967,  0.000,  1.518,  1.344,  2.793,  0.000]
+  stow_pose:    [ 0.000, 0.000,  0.000,  0.000,  0.000,  0.000,  0.000]
+  max_delta_rad: [0.08, 0.08, 0.08, 0.10, 0.10, 0.12, 0.15]
+  soft_limit_margin_rad: 0.08
+
+rewards:
+  door_opening:  # Stage D — handle height [0.50, 0.70] m world ([0.20, 0.40] m trunk frame)
+    door_pose_x: 0.60
+    urdf_handle_z: 0.65
+    handle_z_min_trunk: 0.20  # 0.20 + 0.30 = 0.50 m world
+    handle_z_max_trunk: 0.40  # 0.40 + 0.30 = 0.70 m world
+    require_contact_at_target: false
+    door_urdf_file: push_door_isaac_raised.urdf
+    grasp_bonus_once: true
+    pull_prob: 1.0               # pull only
+    on_robot:                    # train on the standing / walking robot (z1_arm_on_robot_env.py)
+      robot_cfg: config/pull.yaml
+      a1_ckpt: runs/phase3_manipulation_balance/20261223_185211/model_300.pt     # e17 legs, frozen
+      hl_ckpt: runs/v2_learn/stage_e2_traversal/20261223_194608/model_250.pt     # pull traversal, frozen
+      start_x: 0.07              # Gazebo stand-off tolerance
+      start_y: 0.07
+      start_yaw: 0.10
+      start_arm: 0.10            # rad, spread of the raised-arm pose
+      hard_prob: 0.5             # share of episodes that start with the hand near the handle but misplaced (the Gazebo trap)
+      kp_scale: [0.9, 1.1]       # arm motor stiffness
+      joint_damping: [0.2, 0.4, 0.2, 0.2, 0.2, 0.2, 0.2]   # URDF joint damping: Gazebo adds it to the motor's, Isaac drops it
+      kd_scale: [0.8, 1.2]
+    path_front_m: 0.10           # line-up point in front of the lever
+    lead_taper_rad: 0.28         # keep the pull lead of the previous arm
+    jaw_close_dz_m: 0.055        # same closing window as verify_v2_gazebo.py
+    jaw_close_ori_rad: 0.70
+    require_grip_to_open: true   # door rewards only if the latch was released by a two-jaw grip
+    open_jaw_press_rad: 0.21     # 12 deg of lever travel is tolerated without a grip
+    trunk_tilt_deg: 5.0          # random roll/pitch of the arm base, per episode
+    obs_noise: 1.0               # scale of the observation noise
+    weights:
+      # Pre-unlatch (Stage C exp6 halved)
+      pregrasp_align: 0.05     # was 0.20: waiting near the lever must not pay
+      dist_progress: 0.0       # was 7.5, straight-line: replaced by path_progress
+      path_progress: 40.0      # per metre along "first 10 cm in front and level, then forward"
+      misplaced_near: -0.1     # per step, open jaw closer than 8 cm but too low / high / sideways
+      ori_align: 0.02          # was 0.075
+      z_align_open: 0.05       # was 0.30
+      z_align_close: 0.15
+      grasp_established: 5.0   # first grip of the episode only
+      grasp_maintained: 0.10
+      handle_progress: 5.0
+      handle_hold: 0.10
+      # Post-unlatch scaling (user choice: 0.07x)
+      align_unlatched_scale: 0.07
+      handle_hold_unlatched_scale: 0.07
+      grasp_maintained_unlatched: 0.035  # 0.50 * 0.07
+      # Door opening (capped at target_door_rad=0.28 to stop over-extension hack)
+      door_progress: 200.0
+      door_open_vel: 0.0
+      door_hold: 0.1
+      target_reached_bonus: 1.0
+      # Anti-hack & safety penalties
+      unlatched_push: -2.0
+      unlatched_push_scale: 0.1   # effective -0.2/step while forcing latched door (>15 N)
+      lost_grasp: -2.5
+      base_stability: -1.5
+      excessive_force: -0.25
+      action_rate: -0.002
+      collision: -3.0
+      joint_limit: -1.0
+      open_jaw_press: -1.0        # per step, lever turned without a grip
+      jaw_tilt: -0.3              # per rad, near the handle
+    door_progress_cap_rad: 0.0873
+    align_k: 8.0
+    soft_limit_margin_rad: 0.15
+    max_safe_force_n: 250.0
+    max_safe_tilt_rad: 0.30
+    unlatch_handle_rad: 0.42
+    success:
+      target_door_rad: 0.0873   # 5 deg: arm unlatches, legs pull
+      hold_steps: 10
+
+monitoring:
+  root_dir: runs/v2_learn
+  enable_csv: true
+  csv_flush_interval_episodes: 10
+  enable_tensorboard: true
+  tb_log_interval_episodes: 5
+  rolling_window_episodes: 50
