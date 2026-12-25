@@ -109,6 +109,25 @@ Hand-written rules decide what learning does not:
 - **Release:** let go of a pull door at about 26° and sweep it open with the arm.
 - **Recovery:** back off and grasp again after a miss; close a stalled pull door and start over.
 
+### 5. Where the data comes from
+
+The robot finds the **door** by itself, but it does not yet estimate **its own position**.
+
+| Data | Source now | On a real robot |
+|---|---|---|
+| Handle position and lever angle | ✅ Wrist RGB-D camera, keypoint network | Same |
+| Door position and hinge line | ✅ Computed from the handle and the known door size | Same |
+| Door angle | ✅ Body depth camera, plane fit | Same |
+| Push or pull, handle side | ✅ Found by pulling and pushing; side from the camera | Same |
+| Joint angles | ✅ Simulated joint sensors | Motor encoders |
+| Body tilt and rotation rate | ✅ Simulated IMU | IMU |
+| **Robot position and heading in the world** | ❌ Gazebo ground truth | LiDAR-inertial or legged odometry |
+| **Robot linear velocity** (also a leg policy input) | ❌ Gazebo ground truth | The same state estimator |
+| **Body camera pose** | ❌ Gazebo ground truth | Robot pose and the fixed camera mount |
+| **Rough route between doors** | ❌ Taken from the generated course, up to 15 cm off per axis | A map and a navigation planner |
+
+The cameras measure the handle relative to the robot. The robot's own pose is then needed to place it in the world frame, so an error in the robot pose would also move the handle estimate. The perception programs read the true door pose as well, but only to log their error.
+
 ---
 
 ## What Went Wrong, and Why
@@ -195,13 +214,23 @@ PyTorch checkpoints and the image dataset are not in this repository, so later s
 ## Limitations
 
 - Simulation only. Nothing was tested on a real robot, and the simulated camera images carry no noise.
-- The robot's **own pose and velocity come from Gazebo**. On a real robot, state estimation such as LiDAR-inertial odometry would have to replace them.
-- Between doors the robot follows a rough route from the simulator (up to 15 cm off per axis on purpose).
+- The robot's **own pose and velocity**, and the rough route between doors, **come from Gazebo**, see [Where the data comes from](#5-where-the-data-comes-from).
 - Door size and weight are fixed, handles are 55–70 cm high, and all doors face the same way.
 - The added jaw inertia is an assumption, not a value measured on a real Z1.
 - On push doors the hand still slides along the lever, by 3 cm in the median and 7 cm at worst. The door still opens.
 - A push door is only recognised after about 1.2 s, while the robot steps back about 17 cm.
 - While other jaw values were being tested, the robot got stuck three times (once in a doorway, twice on the way to a door). The cause is unknown; it did not happen in the 118 doors after that.
+
+---
+
+## Future Work
+
+- **State estimation:** replace the robot pose and velocity from Gazebo with LiDAR-inertial or legged odometry, and measure how much drift the door opening tolerates.
+- **Finding the door:** search for doors and plan the way to them instead of following a given route.
+- **Camera realism:** add noise, delay and lighting changes to the simulated images.
+- **More kinds of doors:** random weight, width, hinge resistance and handle shape.
+- **Learned push/pull test:** a small policy instead of the fixed pull and push times, to recognise push doors sooner and step back less.
+- **Real robot:** measure the inertia of the Z1's jaw and test on hardware.
 
 ---
 
