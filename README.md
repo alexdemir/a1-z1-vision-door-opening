@@ -21,11 +21,15 @@ The motion comes from **reinforcement learning policies trained in stages** (Isa
 
 | Test | Doors passed | On the first try |
 |---|---|---|
-| Random 10-door courses, door state from the cameras | 37 / 37 | 37 / 37 |
-| Single doors, door state from the cameras | 38 / 38 | 36 / 38 |
-| Courses, door state from the simulator (12 courses) | 72 / 72 | 67 / 72 |
+| **Two 10-door courses, door state from the cameras, current legs** | **20 / 20** | **18 / 20** |
+| Single doors, door state from the cameras, current legs | 4 / 4 | 3 / 4 |
+| Courses, door state from the cameras, previous legs | 72 / 74 | 71 / 74 |
+| Single doors, door state from the cameras, previous legs | 38 / 38 | 36 / 38 |
+| Courses, door state from the simulator, previous legs (12 courses) | 72 / 72 | 67 / 72 |
 
-The course row counts two complete runs (10 / 10 each, same course) and 17 doors from three other courses that I stopped early. The single-door rows use the final version of the controller.
+The previous legs missed two doors because the robot stopped on the way to them, 1.7 m to the side. The current legs finished that same course. Some of the earlier courses were stopped early, and several runs used the same course.
+
+All three second grasps with the current legs were on push doors (3 of 13), where the hand slid off the lever. The push policy was trained on the previous legs, which may be the reason; this has not been measured yet.
 
 "First try" means no second grasp and no restart. The robot did not fall in these tests.
 
@@ -59,7 +63,7 @@ flowchart LR
 
 | Policy | Input → output | Job |
 |---|---|---|
-| **Legs** `a1_policy_e17` | proprioception, velocity command → 12 joint targets | Trot and balance while the arm pulls and pushes |
+| **Legs** `a1_policy_e18` | proprioception, velocity command → 12 joint targets | Trot and balance while the arm pulls and pushes |
 | **Arm** `z1_arm_path` | 40 → 7 | Reach, grasp, turn the handle, start opening |
 | **Push** `e2_push` / **Pull** `e2_pull_arm` | 31 → 9 (3 base velocities, 6 arm corrections) | Move the base with the door and walk through |
 
@@ -80,7 +84,8 @@ Opening a door only pays off after the handle is grasped and turned, which rando
 | E.2 – Pull | Open, sweep with the open arm, walk through | 87% passed, 78% without touching the door |
 
 - The arm was then fine-tuned **on the walking robot** instead of a fixed base, with a reward for the path to the handle.
-- The legs were fine-tuned with trot-timing and foot-slip rewards.
+- The legs were fine-tuned with trot-timing and foot-slip rewards, then once more to follow the commanded speed: a stricter speed reward (`exp(-error² / 0.13)` instead of `0.25`), and trot rewards scaled by the share of the commanded speed the robot really reaches. Sideways walking at 0.35 m/s went from about 60% to 99% of the command in Isaac Gym.
+- The arm, push and pull policies were trained on the legs before that last step (`a1_policy_e17`) and were not retrained.
 - The push and pull policies use 80 ms command delay, velocity noise and velocity scaling to narrow the gap between Isaac Gym and Gazebo.
 - [`config/`](config) holds one file per final model, with the exact reward values it was trained with. PPO settings of push and pull are in the same files; those of the arm are in `scripts/train_stage_*.py`. Leg rewards are in `scripts/finetune_a1_*.py`.
 
@@ -110,6 +115,7 @@ Hand-written rules decide what learning does not:
 | Handle detector accurate offline, **39 cm off** in Gazebo | Every training image had the same depth noise and the network relied on it | Vary the noise per image, and test on clean images too: 0.4 cm |
 | **3–14 cm** handle error while moving | Images were paired with the newest joint angles, not those of the image time | Interpolate poses at the image time stamp |
 | Hand slid along the lever on pull doors | Pushing first shoved the robot 11–15 cm back | Pull first, then push |
+| Robot stopped on the way to a door far to the side | Small sideways commands made the legs stand still in Gazebo; even in training they reached only about 60% of the sideways speed, because the speed reward was too tolerant | Stricter speed reward, trot rewards only for real progress |
 | Robot got stuck in the doorway | Handle detections up to 80 cm off after letting go | Consistency check with the door angle |
 
 ---
@@ -148,6 +154,7 @@ scripts/train.sh stage_a train_stage_a_reach.py --cfg config/arm.yaml
 scripts/train.sh stage_b train_stage_b_grasp.py --cfg config/arm.yaml --warm_start <stage_a.pt>
 scripts/train.sh stage_c train_stage_c_handle.py --cfg config/arm.yaml --warm_start <stage_b.pt>
 scripts/train.sh stage_d train_stage_d_door.py --cfg config/arm.yaml --warm_start <stage_c.pt>
+scripts/train.sh legs finetune_a1_tracking.py --max_iterations 300 --checkpoint <legs_e17.pt>
 scripts/train.sh push train_stage_e2_traversal.py --cfg config/push.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
 scripts/train.sh pull train_stage_e2_traversal.py --cfg config/pull.yaml --a1_ckpt <legs.pt> --arm_ckpt <arm.pt>
 scripts/train.sh arm train_stage_d_door.py --cfg config/arm_on_robot.yaml --on_robot --resume <stage_d.pt>

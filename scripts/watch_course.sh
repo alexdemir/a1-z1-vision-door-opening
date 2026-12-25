@@ -11,7 +11,7 @@ PIDS=()
 stop_all() { trap - EXIT INT TERM; for p in "${PIDS[@]}"; do kill -INT -- -$p 2>/dev/null; done; sleep 3; for p in "${PIDS[@]}"; do kill -KILL -- -$p 2>/dev/null; done; }
 trap stop_all EXIT; trap 'exit 130' INT TERM
 echo "Course seed $SEED (the robot does not get this list):"; python3 $P/scripts/make_random_course.py $N $SEED $L || exit 1
-setsid ros2 launch door_simulation a1_z1_door.launch.py gui:=${GUI:-true} world:=$L/course.world policy_file:=a1_policy_e17.npz > $L/launch.log 2>&1 & PIDS+=($!)
+setsid ros2 launch door_simulation a1_z1_door.launch.py gui:=${GUI:-true} world:=$L/course.world policy_file:=a1_policy_e18.npz > $L/launch.log 2>&1 & PIDS+=($!)
 for s in $(seq 120); do grep -q "Published Z1 initial stow" $L/launch.log && break; sleep 0.5; done
 grep -q "Published Z1 initial stow" $L/launch.log || { echo "Gazebo did not start, see $L/launch.log"; exit 1; }
 [ "${GUI:-true}" = true ] && timeout 10 gz camera -c user_camera -f a1_quadruped      # the view follows the robot

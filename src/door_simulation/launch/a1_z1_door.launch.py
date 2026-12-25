@@ -110,7 +110,7 @@ def generate_launch_description():
 
     gui_arg = DeclareLaunchArgument('gui', default_value='false', description='Open Gazebo GUI')
     world_arg = DeclareLaunchArgument('world', default_value=default_world, description='Gazebo world file')
-    policy_arg = DeclareLaunchArgument('policy_file', default_value='a1_policy_e17.npz')
+    policy_arg = DeclareLaunchArgument('policy_file', default_value='a1_policy_e18.npz')
     elev_arg = DeclareLaunchArgument('use_elevation_map', default_value='false')
     x_arg = DeclareLaunchArgument('x_pose', default_value='0.0', description='Initial robot X position (m)')
     y_arg = DeclareLaunchArgument('y_pose', default_value='0.0', description='Initial robot Y position (m)')

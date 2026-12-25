@@ -53,7 +53,7 @@ class RLLocomotionController(Node):
         super().__init__('rl_locomotion_controller')
 
         # Load policy weights
-        self.declare_parameter('policy_file', 'a1_policy_e17.npz')
+        self.declare_parameter('policy_file', 'a1_policy_e18.npz')
         self.declare_parameter('use_elevation_map', True)
         self.declare_parameter('enable_slope_assist', True)
         policy_file = str(self.get_parameter('policy_file').value)

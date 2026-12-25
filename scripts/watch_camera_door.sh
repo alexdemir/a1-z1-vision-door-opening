@@ -23,7 +23,7 @@ for i in $(seq 0 $((N-1))); do
   # start view of the Gazebo window: from behind the robot, to its right
   sed 's#</world>#<gui><camera name="user_camera"><pose>-1.3 -2.6 1.7 0 0.33 0.80</pose></camera></gui></world>#' $W > $L/view.world; W=$L/view.world
   echo; echo "=== Door $((i+1))/$N: $K (seed $SEED). The robot is not told the type. Starting Gazebo..."
-  setsid ros2 launch door_simulation a1_z1_door.launch.py gui:=${GUI:-true} world:=$W policy_file:=a1_policy_e17.npz > $L/launch.log 2>&1 & PIDS+=($!)
+  setsid ros2 launch door_simulation a1_z1_door.launch.py gui:=${GUI:-true} world:=$W policy_file:=a1_policy_e18.npz > $L/launch.log 2>&1 & PIDS+=($!)
   for s in $(seq 90); do grep -q "Published Z1 initial stow" $L/launch.log && break; sleep 0.5; done
   grep -q "Published Z1 initial stow" $L/launch.log || { echo "Gazebo did not start, see $L/launch.log"; exit 1; }
   sleep 2
