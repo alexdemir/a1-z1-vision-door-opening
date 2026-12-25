@@ -244,4 +244,3 @@ My code is released under the [MIT License](LICENSE). The Unitree robot models k
 
 - Robot models: Unitree Robotics ([`unitree_ros`](https://github.com/unitreerobotics/unitree_ros)). The Z1 description is under the BSD 3-Clause license in [`src/z1_description/LICENSE`](src/z1_description/LICENSE).
 - Leg training builds on [`legged_gym`](https://github.com/leggedrobotics/legged_gym) and [`rsl_rl`](https://github.com/leggedrobotics/rsl_rl).
-- Built with AI-assisted coding.
