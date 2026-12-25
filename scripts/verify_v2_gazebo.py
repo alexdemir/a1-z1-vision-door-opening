@@ -63,7 +63,7 @@ PULL_HOOK_J1_RAD = float(_E2P['pull_hook_j1_rad'])
 PULL_HOOK_RESIDUAL_RAD = float(_E2P['pull_hook_residual_rad'])  # policy may shift each joint of the scripted sweep
 PULL_NO_FWD_OPEN_RAD = float(_E2P['pull_no_fwd_open_rad'])
 PUSH_STOW_RAD = float(_E2['auto_stow_open_rad'])
-PASS_MIN_OPEN_RAD = float(_E2['pass_min_open_rad'])
+PASS_Y_MIN, PASS_Y_MAX = float(_E2['pass_y_min']), float(_E2['pass_y_max'])   # doorway, measured from the closed-door handle
 PASS_OFFSET_X = float(_E2['pass_offset_x'])
 NOMINAL_STANDOFF_M = 0.60    # Isaac spawn distance to the door leaf; the HL policy's x/y frame is anchored to it
 # Grasp retry: back out of the handle, reset the arm, re-align, then hand control back to the arm policy
@@ -751,7 +751,8 @@ def main(argv=None):
                     f'door={math.degrees(open_angle):4.1f}deg | fsm={fsm.state} unl={int(ever_unlatched)} '
                     f'hook={int(ever_hooked)} stow={int(ever_stowed)} | vx={cmd.linear.x:+.2f} | tilt={state["max_tilt_deg"]:4.1f}deg{fsm_dbg}'
                 )
-            if base_pos[0] >= (door_x + PASS_OFFSET_X) and open_angle >= PASS_MIN_OPEN_RAD:
+            # Through the doorway counts, whatever the final door angle: a door left at 52 deg used to be reported as not passed
+            if ever_unlatched and base_pos[0] >= (door_x + PASS_OFFSET_X) and PASS_Y_MIN <= base_pos[1] - standoff_xy[1] <= PASS_Y_MAX:
                 print('[SUCCESS] Robot opened door and traversed through!')
                 passed = True
                 break

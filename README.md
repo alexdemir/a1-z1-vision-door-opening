@@ -21,15 +21,18 @@ The motion comes from **reinforcement learning policies trained in stages** (Isa
 
 | Test | Doors passed | On the first try |
 |---|---|---|
-| **Two 10-door courses, door state from the cameras, current legs** | **20 / 20** | **18 / 20** |
-| Single doors, door state from the cameras, current legs | 4 / 4 | 3 / 4 |
+| **Random courses, door state from the cameras, current version** | **82 / 82** | **81 / 82** |
+| Two 10-door courses, current legs, before the jaw fix | 20 / 20 | 18 / 20 |
+| Single doors, current legs, before the jaw fix | 4 / 4 | 3 / 4 |
 | Courses, door state from the cameras, previous legs | 72 / 74 | 71 / 74 |
 | Single doors, door state from the cameras, previous legs | 38 / 38 | 36 / 38 |
 | Courses, door state from the simulator, previous legs (12 courses) | 72 / 72 | 67 / 72 |
 
+The current version ran seven random 10-door courses and three 4-door courses with pull doors only: 47 pull and 35 push doors, left and right handles. It never mistook a push door for a pull door or the other way round. In the one second grasp, the open jaw pressed on the lever instead of closing around it.
+
 The previous legs missed two doors because the robot stopped on the way to them, 1.7 m to the side. The current legs finished that same course. Some of the earlier courses were stopped early, and several runs used the same course.
 
-All three second grasps with the current legs were on push doors (3 of 13), where the hand slid off the lever. The push policy was trained on the previous legs, which may be the reason; this has not been measured yet.
+Before the jaw fix, the hand slid off the lever on 5 of 39 push doors. The cause was a difference between the two simulators, see [What Went Wrong](#what-went-wrong-and-why). With the fix it did not happen on the 82 doors above, nor on 40 more push doors.
 
 "First try" means no second grasp and no restart. The robot did not fall in these tests.
 
@@ -115,6 +118,7 @@ Hand-written rules decide what learning does not:
 | Handle detector accurate offline, **39 cm off** in Gazebo | Every training image had the same depth noise and the network relied on it | Vary the noise per image, and test on clean images too: 0.4 cm |
 | **3–14 cm** handle error while moving | Images were paired with the newest joint angles, not those of the image time | Interpolate poses at the image time stamp |
 | Hand slid along the lever on pull doors | Pushing first shoved the robot 11–15 cm back | Pull first, then push |
+| Hand slid off the lever on 5 of 39 push doors in Gazebo, never in training | Isaac Gym's `armature = 0.01` adds inertia to every link and made the small gripper jaw 38 times heavier to turn. In Gazebo the light jaw shook by 5° per 40 ms step and was pulled open | Add 0.0005 kg·m² to the jaw, standing in for its geared motor: shaking down to 0.7°, no slip on 122 doors. No retraining |
 | Robot stopped on the way to a door far to the side | Small sideways commands made the legs stand still in Gazebo; even in training they reached only about 60% of the sideways speed, because the speed reward was too tolerant | Stricter speed reward, trot rewards only for real progress |
 | Robot got stuck in the doorway | Handle detections up to 80 cm off after letting go | Consistency check with the door angle |
 
@@ -194,7 +198,10 @@ PyTorch checkpoints and the image dataset are not in this repository, so later s
 - The robot's **own pose and velocity come from Gazebo**. On a real robot, state estimation such as LiDAR-inertial odometry would have to replace them.
 - Between doors the robot follows a rough route from the simulator (up to 15 cm off per axis on purpose).
 - Door size and weight are fixed, handles are 55–70 cm high, and all doors face the same way.
-- On push doors the hand sometimes slides towards the lever tip. The door still opens.
+- The added jaw inertia is an assumption, not a value measured on a real Z1.
+- On push doors the hand still slides along the lever, by 3 cm in the median and 7 cm at worst. The door still opens.
+- A push door is only recognised after about 1.2 s, while the robot steps back about 17 cm.
+- While other jaw values were being tested, the robot got stuck three times (once in a doorway, twice on the way to a door). The cause is unknown; it did not happen in the 118 doors after that.
 
 ---
 

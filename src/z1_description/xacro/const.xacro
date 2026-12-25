@@ -106,12 +106,13 @@
     <xacro:property name="GripperMover_ComX" value="0.01320633"/>
     <xacro:property name="GripperMover_ComY" value="0.00476708"/>
     <xacro:property name="GripperMover_ComZ" value="0.00380534"/>
-    <xacro:property name="GripperMover_Ixx" value="0.00017716"/>
+    <!-- Ixx, Iyy and Izz include 0.0005 kg m2 for the geared jaw motor (assumed, not measured on a Z1); without it the jaw shakes on the lever and slips -->
+    <xacro:property name="GripperMover_Ixx" value="0.00067716"/>
     <xacro:property name="GripperMover_Ixy" value="0.00001683"/>
     <xacro:property name="GripperMover_Ixz" value="-0.00001786"/>
-    <xacro:property name="GripperMover_Iyy" value="0.00026787"/>
+    <xacro:property name="GripperMover_Iyy" value="0.00076787"/>
     <xacro:property name="GripperMover_Iyz" value="0.00000262"/>
-    <xacro:property name="GripperMover_Izz" value="0.00035728"/>
+    <xacro:property name="GripperMover_Izz" value="0.00085728"/>
 
     <!-- joint limits -->
     <xacro:property name="jointDamping" value="1.0"/>
